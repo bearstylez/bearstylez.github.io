@@ -72,6 +72,37 @@ function renderer(){
  uniform vec4 layoutBox;
  uniform vec3 trail[6];
  uniform float t,wordRatio,aspect,seed,revealScale;
+vec3 northernSky(vec3 sky, vec2 p) {
+ float phone=1.-smoothstep(.72,1.35,aspect);
+ float h=.26*t;
+ float x=p.x+(p.y-.27)*(.5-p.x)*.32+.015*sin(5.*p.y+11.*p.x+.5*h);
+ float f=sin(10.*x+.72*sin(h)+.6);
+ float wave=sin(17.*x+1.9*f+h*.68);
+ float fold=sin(34.*x+2.7*wave-.7*h);
+ float base=.315+(.096*f+.038*wave+.011*fold)*(1.-.38*phone)-.09*phone;
+ float d=base-p.y;
+ float u=x*max(1.,aspect)+.016*sin(14.*x+h)+.009*sin(25.*x-.77*h);
+ float strands=.66+.095*sin(118.*u+3.*wave-1.6*h)+.06*sin(237.*u+3.*h)+.035*sin(495.*u-4.*h);
+ float pulse=.72+.18*sin(16.*x-h*1.65)+.1*cos(28.*x+h);
+ float height=.14+.04*wave+.036*sin(x*11.-h);
+ float curtain=exp(-abs(d)/mix(.025,height,smoothstep(-.04,.04,d)));
+ float edge=exp(-abs(d)/.028);
+ float air=exp(-abs(d)/.14);
+ float trail=exp(-abs(d+.052+.054*sin(13.*x+.7*h))/.024);
+ float key=(.58+.42*smoothstep(.03,.31,abs(x-.5)))*smoothstep(.0,.105,p.y);
+ // Daylight above the ridge, with a turquoise wash under the moving curtains.
+ float tide=.5+.5*sin(7.*x-.65*h+wave*.48);
+ float halo=exp(-abs(d)*4.);
+ vec3 skyLight=mix(vec3(.79,.93,.99),vec3(.65,.935,.94),tide);
+ vec3 bg=mix(sky,skyLight,.68+.13*halo);
+ vec3 pool=mix(vec3(.35,.57,.94),vec3(.18,.76,.81),.42+.58*tide);
+ bg=mix(bg,pool,key*(.46*air+.23*curtain));
+ vec3 tint=mix(vec3(.26,.97,.72),vec3(.72,.49,1.),smoothstep(.035,.2,d));
+ bg+=key*(vec3(-.065,.044,.02)*air*pulse+vec3(.22,.045,.19)*trail*pulse*.65);
+ bg+=key*pulse*(tint*curtain*strands*.42+vec3(.62,.95,.78)*edge*.20);
+ return bg-.84*max(bg-vec3(.95),vec3(0.));
+}
+
  float grain(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973)); v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
  float cloud(vec2 d){return exp(-dot(d,d));}
  float glow(vec2 p,vec2 c,vec2 r){return cloud((p-c)/r);}
@@ -123,6 +154,7 @@ function renderer(){
    col+=vec3(.04,.045,.06)*glow(p,vec2(.67,.19),vec2(.37,.32));
    col=mix(col,vec3(.48,.59,.79),smoothstep(.29,.83,p.y));
    col=mix(col,vec3(.034,.083,.162),smoothstep(.55,1.,p.y));
+   if(p.y<.72 && fur.a<.999) col=mix(col,northernSky(col,p),(1.-smoothstep(.45,.72,p.y)));
    // Reveal the distant scenery behind the fur, only in the liquid clearing.
    if(clear>0.){
      float height=clamp(aspect*.4,.32,.88);
@@ -131,6 +163,11 @@ function renderer(){
      float veil=smoothstep(.04,.18,terrain.y)*(1.-smoothstep(.59,.99,terrain.y));
      // Keep the landscape softly out of focus even at the centre of the reveal.
      vec4 hills=textureLod(landscape,terrain,3.55);
+     // Sunset reflected in the pine layers, fading into the mountain mist.
+     float pineShade=1.-smoothstep(.42,.77,hills.g);
+     float forest=smoothstep(.22,.58,terrain.y)*(.50+.50*pineShade);
+     float sunward=.46+.54*smoothstep(.33,.96,terrain.x);
+     hills.rgb+=vec3(.475,.10,-.082)*forest*sunward;
      col=mix(col,hills.rgb,.31*clear*veil*hills.a);
    }
    vec3 shade=fur.rgb*vec3(.89,.95,1.06)+vec3(.002,.026,.057)*fur.a;
@@ -156,6 +193,18 @@ function renderer(){
    col+=mask*(vec3(.06,.59,.79)*cyan+vec3(.34,.108,.053)*sunset);
    col+=mask*vec3(.17,.28,.41)*glow(g,vec2(.28+.09*b,.43+.15*a),vec2(.19,.084)*spread);
    col=mix(col,vec3(.018,.049,.097),smoothstep(.775,1.05,p.y)*.87);
+   {
+     float pool=glow(p,vec2(.91+.065*a,.68+.045*b),vec2(.33,.25));
+     float mist=backdrop*(1.-clear*.76);
+     col=mix(col,vec3(.19,.97,.90),mist*pool*.32);
+     col+=mist*(vec3(.05,.085,.09)*smoothstep(.4,.91,p.y)+vec3(.03,.05,.035)*pool);
+     // Keep the light source just offscreen, behind the bear.
+     vec2 west=vec2(1.025,.405+.012*sin(.19*t));
+     float warmth=glow(p,west,vec2(.153,.132));
+     float glint=glow(p,west,vec2(.090,.055));
+     col=mix(col,vec3(1.,.72,.66),mist*warmth*.54);
+     col+=mist*glint*vec3(.13,.044,.002);
+   }
    float haze=max(max(blue,rose),max(cyan,violet));
    col+=n*(.037+.134*haze*mask+.038*fog)*(1.-.43*backdrop);
    col+=(block*.051+dust*.074)*fog*fur.a;
