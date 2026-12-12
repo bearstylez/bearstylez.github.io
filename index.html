@@ -3,43 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bearstyle x Fredrik</title>
-<meta name="description" content="Curious by nature. I’m Fredrik, the human behind Bearstyle. I run IT at a games studio in Stockholm, Sweden.">
+<title>Fredrik Andersson — Bearstyle | IT Manager in Stockholm</title>
+<meta name="description" content="I’m Fredrik Andersson, the human behind Bearstyle. I run IT at a games studio in Stockholm, Sweden, and make Cupsy, a coffee guide.">
 <meta name="author" content="Fredrik Andersson">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://bearstyle.se/">
 <meta name="theme-color" content="#c5d0df">
 
 <meta property="og:type" content="profile">
-<meta property="og:site_name" content="bearstyle.se">
-<meta property="og:title" content="Bearstyle x Fredrik">
-<meta property="og:description" content="Curious by nature. Fredrik Andersson, IT manager at a games studio in Stockholm, Sweden.">
+<meta property="og:site_name" content="Bearstyle">
+<meta property="og:title" content="Fredrik Andersson — Bearstyle | IT Manager in Stockholm">
+<meta property="og:description" content="I’m Fredrik Andersson, the human behind Bearstyle. I run IT at a games studio in Stockholm, Sweden, and make Cupsy, a coffee guide.">
 <meta property="og:url" content="https://bearstyle.se/">
+<meta property="og:image" content="https://bearstyle.se/portrait.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta property="og:image:alt" content="The Bearstyle bear turning toward the light.">
 <meta property="og:locale" content="en_GB">
 <meta property="profile:first_name" content="Fredrik">
 <meta property="profile:last_name" content="Andersson">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Bearstyle x Fredrik">
-<meta name="twitter:description" content="Curious by nature. Fredrik Andersson, IT manager at a games studio in Stockholm, Sweden.">
+<meta name="twitter:image" content="https://bearstyle.se/portrait.webp">
+<meta name="twitter:image:alt" content="The Bearstyle bear turning toward the light.">
+<meta name="twitter:title" content="Fredrik Andersson — Bearstyle | IT Manager in Stockholm">
+<meta name="twitter:description" content="I’m Fredrik Andersson, the human behind Bearstyle. I run IT at a games studio in Stockholm, Sweden, and make Cupsy, a coffee guide.">
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "ProfilePage",
-  "url": "https://bearstyle.se/",
-  "name": "Bearstyle x Fredrik",
-  "mainEntity": {
-    "@type": "Person",
-    "name": "Fredrik Andersson",
-    "alternateName": "bearstyle",
-    "jobTitle": "IT Manager",
-    "description": "IT manager at a games studio in Stockholm, Sweden.",
-    "email": "mailto:hello@bearstyle.se",
-    "url": "https://bearstyle.se/",
-    "address": { "@type": "PostalAddress", "addressLocality": "Stockholm", "addressCountry": "SE" },
-    "knowsAbout": ["IT management", "Information technology", "Games industry", "Creative technology"],
-    "sameAs": ["https://se.linkedin.com/in/bearstyle"]
-  }
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://bearstyle.se/#website",
+      "url": "https://bearstyle.se/",
+      "name": "Bearstyle",
+      "alternateName": "bearstyle.se",
+      "author": {
+        "@id": "https://bearstyle.se/#fredrik"
+      }
+    },
+    {
+      "@type": "ProfilePage",
+      "url": "https://bearstyle.se/",
+      "name": "Fredrik Andersson — Bearstyle | IT Manager in Stockholm",
+      "mainEntity": {
+        "@type": "Person",
+        "name": "Fredrik Andersson",
+        "alternateName": "Bearstyle",
+        "jobTitle": "IT Manager",
+        "description": "IT manager at a games studio in Stockholm, Sweden.",
+        "email": "mailto:hello@bearstyle.se",
+        "url": "https://bearstyle.se/",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Stockholm",
+          "addressCountry": "SE"
+        },
+        "knowsAbout": [
+          "IT management",
+          "Information technology",
+          "Games industry",
+          "Creative technology"
+        ],
+        "sameAs": [
+          "https://se.linkedin.com/in/bearstyle"
+        ],
+        "@id": "https://bearstyle.se/#fredrik",
+        "mainEntityOfPage": {
+          "@id": "https://bearstyle.se/#profile"
+        }
+      },
+      "@id": "https://bearstyle.se/#profile",
+      "isPartOf": {
+        "@id": "https://bearstyle.se/#website"
+      },
+      "mentions": {
+        "@type": "WebSite",
+        "name": "Cupsy",
+        "url": "https://www.cupsy.co/",
+        "creator": {
+          "@id": "https://bearstyle.se/#fredrik"
+        }
+      }
+    }
+  ]
 }
 </script>
 
@@ -58,7 +106,7 @@
 </header>
 <main>
   <section class="stage" aria-label="Bearstyle">
-    <div class="poster"><div class="scenery"><img class="ridge" alt="" src="mountain.webp"></div><img class="bear" alt="" src="portrait.webp"><span aria-hidden="true"><svg viewBox="0 0 3072 768" fill="white"><text x="116" y="506" textLength="1300" lengthAdjust="spacingAndGlyphs">Curious</text><text x="1480" y="506" textLength="1476" lengthAdjust="spacingAndGlyphs">by nature.</text></svg></span></div>
+    <div class="poster" aria-hidden="true"><div class="scenery"><img class="ridge" alt="" src="mountain.webp"></div><img class="bear" alt="" src="portrait.webp"><span aria-hidden="true"><svg viewBox="0 0 3072 768" fill="white"><text x="116" y="506" textLength="1300" lengthAdjust="spacingAndGlyphs">Curious</text><text x="1480" y="506" textLength="1476" lengthAdjust="spacingAndGlyphs">by nature.</text></svg></span></div>
     <canvas role="img" aria-label="A dark bear turns into the light. Misty mountain peaks and pines appear behind it as you move. Move along the lower edge to reveal “Curious by nature.”"></canvas>
   </section>
   <section class="intro">
@@ -98,7 +146,7 @@
  </g>
 </g><g transform="translate(422 62) scale(1.046 1)" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H73V86Q91 55 133 55C183 55 220 95 220 160C220 225 183 265 132 265Q90 265 70 231V260H0ZM71 160C71 188 85 206 108 206C131 206 146 188 146 160C146 132 131 114 108 114C85 114 71 132 71 160Z"/><path transform="translate(223)" d="M211 178H71Q74 213 110 213Q135 213 143 195H210C201 238 162 265 108 265C42 265 0 224 0 160C0 98 44 55 107 55C174 55 212 99 212 163ZM72 139H141Q138 106 107 106Q77 106 72 139Z"/><path transform="translate(438)" d="M220 60V260H150V231Q131 265 88 265C37 265 0 225 0 160C0 95 37 55 88 55Q130 55 150 88V60ZM74 160C74 188 89 206 112 206C135 206 149 188 149 160C149 132 135 114 112 114C89 114 74 132 74 160Z"/><path transform="translate(666)" d="M0 60H70V99Q85 51 142 57V126C99 121 73 135 73 182V260H0Z"/><path transform="translate(802)" d="M4 197H73Q76 218 108 218Q134 218 134 203C134 192 121 189 89 184C38 176 10 162 10 122C10 81 47 55 105 55C163 55 195 78 199 120H131Q128 101 104 101Q79 101 79 115C79 126 95 129 125 134C178 143 204 158 204 196C204 240 165 265 106 265C45 265 7 243 4 197Z"/><path transform="translate(1006)" d="M28 17L101 3V60H151V115H101V179Q101 204 128 204H150V260H105Q28 260 28 187V115H0V60H28Z"/><path transform="translate(1161)" d="M0 60H79L116 188L151 60H228L150 264C130 316 107 334 52 334H19V276H46Q75 276 77 259Z"/><path transform="translate(1393)" d="M0 0H73V260H0Z"/><path transform="translate(1471)" d="M211 178H71Q74 213 110 213Q135 213 143 195H210C201 238 162 265 108 265C42 265 0 224 0 160C0 98 44 55 107 55C174 55 212 99 212 163ZM72 139H141Q138 106 107 106Q77 106 72 139Z"/></g></svg></h1>
     <div class="bio">
-      <p><strong class="lead">I’m Fredrik, the human behind Bearstyle.</strong>
+      <p><strong class="lead">I’m Fredrik Andersson, the human behind Bearstyle.</strong>
         I run IT at a games studio in Stockholm, Sweden.</p>
       <p>At work, I like to be <span class="phrase">one step ahead</span> of the game.
         <span class="home">At home, I’m still figuring out why yesterday’s espresso tasted better.</span></p>
@@ -108,7 +156,7 @@
 </main>
 <footer>
   <p>&copy; 2026 Fredrik Andersson. <span>All rights reserved.</span></p>
-  <a class="project" href="https://www.cupsy.co/">
+  <a class="project" aria-label="Personal project, Cupsy coffee guide" href="https://www.cupsy.co/">
     <span>Personal project</span>
     <img src="cupsy.png" width="23" height="23" alt="">
     cupsy.co
