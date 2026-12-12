@@ -300,7 +300,11 @@ vec3 northernSky(vec3 sky, vec2 p) {
    ctx.fillText(run.textContent,metrics.actualBoundingBoxLeft,0);
    ctx.restore();
  }
- texture(0,img);texture(1,label);
+ gl.useProgram(model.p);
+ gl.uniform1i(model.skin,0);
+ texture(0,img);
+ gl.useProgram(scene.p);
+ texture(1,label);
  // Start with the portrait even if the secondary image is still downloading.
  const hills=texture(3,ridge.naturalWidth?ridge:null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -314,6 +318,8 @@ vec3 northernSky(vec3 sky, vec2 p) {
  };
  const frame=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture(2,null),0);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Portrait buffer unavailable');
+ let firstFrame=true;
  gl.uniform1f(scene.seed,Math.floor(Math.random()*2048));
  gl.uniform1i(scene.subject,2);gl.uniform1i(scene.letters,1);gl.uniform1i(scene.landscape,3);
  return (width,height,age,rx,ry,trail,gaze)=>{
@@ -323,6 +329,12 @@ vec3 northernSky(vec3 sky, vec2 p) {
    gl.uniform1f(model.gaze,gaze);
    gl.uniform3f(model.pose,rx*.136+.018*Math.sin(age*.5),ry*.10,Math.sin(age*1.21));
    gl.drawElements(gl.TRIANGLES,ids.length,gl.UNSIGNED_SHORT,0);
+   // Check the actual fur layer once, before the opaque sky can conceal a failed upload.
+   if(firstFrame){
+     const rgba=new Uint8Array(4);
+     gl.readPixels(576,576,1,1,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+     if(!rgba[3] || !(rgba[0]+rgba[1]+rgba[2]))throw Error('Empty portrait layer');
+   }
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
    gl.useProgram(scene.p);gl.bindVertexArray(null);
    const aspect=width/height,side=Math.min(1.09,aspect*1.17);
@@ -331,6 +343,10 @@ vec3 northernSky(vec3 sky, vec2 p) {
    gl.uniform1f(scene.revealScale,revealScale);
    gl.uniform3fv(scene.trail,trail);
    gl.drawArrays(gl.TRIANGLES,0,3);
+   if(firstFrame){
+     firstFrame=false;
+     if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)throw Error('Scene failed to draw');
+   }
  };
 }
 let draw,w,h,revealScale=1,paused=motion.matches,visible=true,frame,last=0,age=0;
@@ -390,10 +406,55 @@ function point(e){
  }
  if(paused)paint(0);
 }
+function reveal(){
+ if(!stage.classList.contains('shown')){
+   if(!paused && stage.animate)stage.animate([{opacity:0},{opacity:1}],{duration:850,easing:'ease-out'});
+   stage.classList.add('shown');
+ }
+}
+let portraitReady=false;
 function start(){
- try{draw=renderer()}catch(error){console.warn(error)}
+ if(!portraitReady)return;
+ try{
+   draw=renderer();
+   resize();
+ }catch(error){
+   draw=null;
+   console.warn('Using static Bearstyle portrait',error);
+ }
  stage.classList.toggle('ready',!!draw);
- resize();sync();
+ reveal();
+ sync();
+}
+async function loadPortrait(){
+ const backup=stage.querySelector('.backup');
+ const showBackup=()=>{
+   if(!portraitReady && backup.naturalWidth){
+     stage.classList.add('use-backup');
+     reveal();
+   }
+ };
+ const timeout=setTimeout(showBackup,2500);
+ try{
+   for(let attempt=0;attempt<2;attempt++){
+     try{
+       if(img.decode)await img.decode();
+       else if(!img.complete)await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail});
+       if(!img.naturalWidth || !img.naturalHeight)throw Error('Missing portrait');
+       portraitReady=true;
+       stage.classList.remove('use-backup');
+       start();
+       return;
+     }catch(error){
+       if(attempt || img.src.startsWith('data:'))break;
+       const retry=new URL(img.src);
+       retry.searchParams.set('retry','1');
+       img.src=retry.href;
+     }
+   }
+   if(!backup.complete)backup.onload=showBackup;
+   showBackup();
+ }finally{clearTimeout(timeout)}
 }
 pause.onclick=()=>{paused=!paused;leave();sync()};
 motion.onchange=()=>{paused=motion.matches;leave();sync()};
@@ -406,7 +467,7 @@ document.addEventListener('visibilitychange',sync);window.addEventListener('resi
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;stage.classList.remove('ready');sync()});
 canvas.addEventListener('webglcontextrestored',start);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
-if(img.complete)start();else img.onload=start;
+resize();sync();loadPortrait();
 })();
 
 // The Companion stays responsive even when the hero has scrolled out of view.

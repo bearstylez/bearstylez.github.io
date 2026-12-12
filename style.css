@@ -29,7 +29,9 @@ a:hover svg { transform:translate(2px,-2px) }
 .poster text+text {font:italic 440px Georgia,"Times New Roman",serif;letter-spacing:-.078em;filter:drop-shadow(4px 0 14px white) drop-shadow(28px 2px 48px #ffffffcc)}
 .stage.tracking .poster span {opacity:1}
 .stage.tracking .poster:after {mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),transparent 28%,black 100%)}
-.stage.ready .poster { display:none }
+.stage:not(.shown) { animation:wait-for-scene 4s step-end }
+@keyframes wait-for-scene { from {opacity:0} to {opacity:1} }
+.stage:not(.ready) canvas,.stage.ready .poster,.stage:not(.use-backup) .backup,.stage.use-backup .bear:not(.backup) { display:none }
 #motion {background:none;border:0;padding:0;min-height:44px;letter-spacing:inherit;white-space:nowrap}
 #motion:hover {text-decoration:underline;text-underline-offset:.25em}
 .intro { display:grid; grid-template-columns: 1fr 1fr; gap:5%; align-items:start; padding:clamp(46px,5.25vw,100px) var(--edge) clamp(38px,4.7vw,98px) }
