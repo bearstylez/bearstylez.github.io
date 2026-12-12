@@ -4,26 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bearstyle x Fredrik</title>
-<meta name="description" content="Fredrik Andersson is a driven IT professional with a creative flair, working as IT manager at a games studio in Stockholm, Sweden. Find him on LinkedIn or say hi at hello@bearstyle.se.">
+<meta name="description" content="Curious by nature. I’m Fredrik, the human behind Bearstyle. I run IT at a games studio in Stockholm, Sweden.">
 <meta name="author" content="Fredrik Andersson">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://bearstyle.se/">
-<link rel="icon" href="/favicon.ico?v=2" sizes="48x48">
-<link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="96x96">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#c5d0df">
 
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="bearstyle.se">
 <meta property="og:title" content="Bearstyle x Fredrik">
-<meta property="og:description" content="Fredrik Andersson - a driven IT professional with a creative flair, based in Stockholm, Sweden.">
+<meta property="og:description" content="Curious by nature. Fredrik Andersson, IT manager at a games studio in Stockholm, Sweden.">
 <meta property="og:url" content="https://bearstyle.se/">
 <meta property="og:locale" content="en_GB">
 <meta property="profile:first_name" content="Fredrik">
 <meta property="profile:last_name" content="Andersson">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Bearstyle x Fredrik">
-<meta name="twitter:description" content="Fredrik Andersson - a driven IT professional with a creative flair, based in Stockholm, Sweden.">
+<meta name="twitter:description" content="Curious by nature. Fredrik Andersson, IT manager at a games studio in Stockholm, Sweden.">
 
 <script type="application/ld+json">
 {
@@ -36,7 +33,7 @@
     "name": "Fredrik Andersson",
     "alternateName": "bearstyle",
     "jobTitle": "IT Manager",
-    "description": "A driven IT professional with a creative flair.",
+    "description": "IT manager at a games studio in Stockholm, Sweden.",
     "email": "mailto:hello@bearstyle.se",
     "url": "https://bearstyle.se/",
     "address": { "@type": "PostalAddress", "addressLocality": "Stockholm", "addressCountry": "SE" },
@@ -45,124 +42,80 @@
   }
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&family=Inter:wght@500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ground: #ffffff; --ink: #141517; --soft: #4a4d55; --tone: #f3f4f6; --accent: #1f5fff; --accent-ink: #ffffff;
-    --gutter: clamp(16px, 3vw, 40px);
-    --display: "Inter Tight", "Arial Black", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--ground); scroll-behavior: smooth; }
-  body { margin: 0; background: var(--ground); color: var(--ink); font: 500 18px/1.55 Inter, system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-  a { color: inherit; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-  ::selection { background: var(--accent); color: var(--accent-ink); }
 
-  .btn { display: inline-block; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-weight: 600;
-    padding: 14px 22px; line-height: 1; transition: transform .18s ease, background-color .18s ease; }
-  .btn:hover { background: #0f45d6; }
-  .btn:active { transform: translateY(1px) scale(.98); }
-
-  /* Bar */
-  .bar { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 20px var(--gutter); }
-  .bar nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 32px); font-size: 16px; font-weight: 600; }
-  .bar nav a:not(.btn) { text-decoration: none; }
-  .bar nav a:not(.btn):hover { color: var(--accent); }
-  .bar .btn { padding: 12px 18px; }
-
-  /* Hero: the words on the left, the factory taking the rest */
-  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 0 clamp(16px, 3vw, 48px);
-    min-height: calc(100svh - 80px); padding: 0 var(--gutter) clamp(24px, 4vw, 56px); }
-  h1 { font: 800 clamp(52px, 6.6vw, 118px)/.92 var(--display); letter-spacing: -.045em; margin: 0 0 .32em; }
-  .lede { font-size: clamp(19px, 1.45vw, 23px); line-height: 1.5; max-width: 30em; margin: 0 0 .8em; }
-  .count { margin: 40px 0 0; font-size: 16px; color: var(--soft); max-width: 26em; }
-  .count strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-  .factory { position: relative; margin: 0; height: min(78svh, 58vw); min-height: 340px; }
-  .factory canvas { display: block; width: 100%; height: 100%; }
-  .controls { position: absolute; right: 0; top: 0; display: flex; gap: 8px; }
-  .toggle { font: 600 16px/1 Inter, system-ui, sans-serif; color: var(--accent-ink);
-    background: var(--accent); border: 0; padding: 14px 22px; cursor: pointer;
-    transition: color .18s ease, background-color .18s ease, transform .18s ease; }
-  .toggle:hover { background: #0f45d6; }
-  .toggle:active { transform: translateY(1px) scale(.98); }
-  .toggle:disabled { color: var(--soft); background: var(--tone); cursor: default; transform: none; }
-  .pause { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; cursor: pointer;
-    background: transparent; color: var(--soft); transition: color .18s ease, background-color .18s ease; }
-  .pause:hover { color: var(--ink); background: var(--tone); }
-  .pause svg { width: 16px; height: 16px; fill: currentColor; }
-  .pause .i-play, .pause[aria-pressed="true"] .i-pause { display: none; }
-  .pause[aria-pressed="true"] .i-play { display: block; }
-  /* A very light paper grain over the whole page (the same tile as the rest of the site) */
-  .grain { position: fixed; inset: 0; z-index: 15; pointer-events: none; opacity: .06; mix-blend-mode: multiply;
-    background: url("/grain.png") 0 0 / 96px 96px; }
-  /* The rocket flies off the page on this layer, above everything else */
-  .sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
-
-  /* Close: say hi, and the name at full width */
-  .close { padding: clamp(48px, 6vw, 96px) var(--gutter) clamp(24px, 3vw, 40px); overflow: hidden; }
-  .meta { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: clamp(16px, 2vw, 28px) 0 0; font-size: 16px; color: var(--soft); }
-  .meta a { color: var(--ink); font-weight: 600; }
-  .giant { font: 800 21.5vw/1 var(--display); letter-spacing: -.06em; margin: 0 0 0 -.04em; padding-bottom: .04em;
-    white-space: nowrap; user-select: none; }
-  .giant .dot { color: var(--accent); }
-
-
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 16px; }
-    .factory { height: auto; aspect-ratio: 1 / 1; min-height: 0; margin-top: 32px; }
-    .count { margin-top: 28px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .btn, .toggle, .pause { transition: none; }
-  }
-</style>
+<link rel="icon" href="favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.png?v=3" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" sizes="180x180">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar">
-    <nav aria-label="Main">
-      <a href="https://se.linkedin.com/in/bearstyle">LinkedIn</a>
-      <a class="btn" href="mailto:hello@bearstyle.se?subject=Hi%20Fredrik">Say hi</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="hero-text">
-        <h1>Humans in.<br>Bears out.</h1>
-        <p class="lede">My name is Fredrik Andersson. Passionate about tech, coffee, adventures and more. I like making things work, almost like machines&hellip; but with the human touch, and some creative flair.</p>
-        <p class="lede">I'm currently the IT manager at a fantastic games studio in Stockholm, Sweden, but always open to new adventures in life.</p>
-        <p class="count"><strong id="bear-count">Plenty of</strong> bears launched from Stockholm since midnight. A new one every 7.2 seconds.</p>
-      </div>
-      <figure class="factory">
-        <canvas id="factory" role="img" aria-label="Animated line drawing of a tiny factory: a little man drops out of a chute onto a conveyor belt, rides into a machine, comes out the other side as a bear in a blue bow tie, and is lifted into a waiting rocket."></canvas>
-        <div class="controls">
-          <button id="factory-pause" class="pause" type="button" aria-label="Pause animation" aria-pressed="false">
-            <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10"/><rect x="9.4" y="3" width="2.6" height="10"/></svg>
-            <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3 L13 8 L5 13 Z"/></svg>
-          </button>
-          <button id="factory-toggle" class="toggle" type="button" aria-live="polite">Launch</button>
-        </div>
-      </figure>
-    </section>
-
-  </main>
-
-  <footer class="close">
-    <div class="giant" aria-hidden="true">bearstyle<span class="dot">.</span></div>
-    <div class="meta">
-      <a href="https://se.linkedin.com/in/bearstyle">LinkedIn</a>
-      <span>Stockholm, SE</span>
-      <span>&copy; 2026 Fredrik Andersson. All rights reserved.</span>
+<header>
+  <nav aria-label="Contact Fredrik">
+    <a href="https://se.linkedin.com/in/bearstyle">LinkedIn <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg></a>
+    <a class="hello glass" href="mailto:hello@bearstyle.se?subject=Hi%20Fredrik">Say hi <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="3.5" width="17" height="13" rx="3"/><path d="m2 5 6.7 5.4q1.3 1 2.6 0L18 5"/></svg></a>
+  </nav>
+</header>
+<main>
+  <section class="stage" aria-label="Bearstyle">
+    <div class="poster"><div class="scenery"><img class="ridge" alt="" src="mountain.webp"></div><img class="bear" alt="" src="portrait.webp"><span aria-hidden="true"><svg viewBox="0 0 3072 768" fill="white"><text x="116" y="506" textLength="1300" lengthAdjust="spacingAndGlyphs">Curious</text><text x="1480" y="506" textLength="1476" lengthAdjust="spacingAndGlyphs">by nature.</text></svg></span></div>
+    <canvas role="img" aria-label="A dark bear turns into the light. Misty mountain peaks and pines appear behind it as you move. Move along the lower edge to reveal “Curious by nature.”"></canvas>
+  </section>
+  <section class="intro">
+    <h1 aria-label="Bearstyle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2220 410" fill="#101d2c" role="img" aria-label="bearstyle"><g class="companion-art">
+ <defs>
+  <path id="brand-cub-shape" d="M47 140C46 135 30 126 30 96C30 43 90 18 126 57Q133 66 143 62Q201 43 252 62Q260 66 268 57C304 17 365 44 365 94C365 123 346 134 347 141C349 149 369 176 367 226C365 314 287 375 198 375C105 375 24 316 25 223C25 181 48 148 47 140Z"/>
+  <clipPath id="brand-cub-clip"><use href="#brand-cub-shape"/></clipPath>
+  <linearGradient id="brand-cub-base" x1="0" x2=".28" y1="0" y2="1">
+   <stop stop-color="#f8fbff"/><stop offset=".35" stop-color="#c6dfff"/><stop offset=".71" stop-color="#b6a9ff"/><stop offset="1" stop-color="#ffd4df"/>
+  </linearGradient>
+  <radialGradient id="brand-cub-ice"><stop stop-color="#5aebff"/><stop offset=".44" stop-color="#75daff" stop-opacity=".86"/><stop offset="1" stop-color="#75daff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-blue"><stop stop-color="#356bff"/><stop offset=".55" stop-color="#6b70ff" stop-opacity=".78"/><stop offset="1" stop-color="#9272ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-rose"><stop stop-color="#ed52ff"/><stop offset=".54" stop-color="#cc61ff" stop-opacity=".77"/><stop offset="1" stop-color="#ff70ce" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-peach"><stop stop-color="#ffe2a8"/><stop offset=".56" stop-color="#ffb6ab" stop-opacity=".78"/><stop offset="1" stop-color="#ffb29c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-lilac"><stop stop-color="#9690ff"/><stop offset=".52" stop-color="#b3a5ff" stop-opacity=".73"/><stop offset="1" stop-color="#b3a5ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-light"><stop stop-color="#fff" stop-opacity=".66"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="brand-cub-rim" r=".61"><stop offset=".56" stop-color="white" stop-opacity="0"/><stop offset=".92" stop-color="white" stop-opacity=".20"/><stop offset="1" stop-color="#fff" stop-opacity=".54"/></radialGradient>
+ </defs>
+ <g clip-path="url(#brand-cub-clip)">
+  <use href="#brand-cub-shape" fill="url(#brand-cub-base)"/>
+  <ellipse cx="288" cy="184" rx="211" ry="177" fill="url(#brand-cub-ice)" data-shift="0"/>
+  <ellipse cx="87" cy="264" rx="176" ry="143" fill="url(#brand-cub-rose)" data-shift="1"/>
+  <ellipse cx="211" cy="251" rx="156" ry="139" opacity=".8" fill="url(#brand-cub-blue)" data-shift="2"/>
+  <ellipse cx="102" cy="361" rx="144" ry="100" fill="url(#brand-cub-peach)" data-shift="3"/>
+  <circle cx="87" cy="104" r="96" fill="url(#brand-cub-lilac)"/>
+  <circle cx="320" cy="97" r="86" fill="url(#brand-cub-lilac)"/>
+  <ellipse cx="205" cy="87" rx="134" ry="128" fill="url(#brand-cub-light)"/>
+  <use href="#brand-cub-shape" fill="url(#brand-cub-rim)"/>
+ </g>
+ <use href="#brand-cub-shape" fill="none" stroke="#fff" stroke-opacity=".67" stroke-width="2.1"/>
+ <g fill="#0b0b0f" transform="rotate(-10.5 204 145)">
+  <g class="cub-eyes">
+   <path data-eye="" transform="translate(172 145)" d="M-18 0C-18-38 18-38 18 0C18 38-18 38-18 0Z"/>
+   <path data-eye="" transform="translate(236 145)" d="M-18 0C-18-38 18-38 18 0C18 38-18 38-18 0Z"/>
+  </g>
+  <path class="cub-nose" d="M198 171Q204 169 210 171C220 174 209 187 204 187C199 187 188 174 198 171Z"/>
+ </g>
+</g><g transform="translate(422 62) scale(1.046 1)" fill-rule="evenodd"><path transform="translate(0)" d="M0 0H73V86Q91 55 133 55C183 55 220 95 220 160C220 225 183 265 132 265Q90 265 70 231V260H0ZM71 160C71 188 85 206 108 206C131 206 146 188 146 160C146 132 131 114 108 114C85 114 71 132 71 160Z"/><path transform="translate(223)" d="M211 178H71Q74 213 110 213Q135 213 143 195H210C201 238 162 265 108 265C42 265 0 224 0 160C0 98 44 55 107 55C174 55 212 99 212 163ZM72 139H141Q138 106 107 106Q77 106 72 139Z"/><path transform="translate(438)" d="M220 60V260H150V231Q131 265 88 265C37 265 0 225 0 160C0 95 37 55 88 55Q130 55 150 88V60ZM74 160C74 188 89 206 112 206C135 206 149 188 149 160C149 132 135 114 112 114C89 114 74 132 74 160Z"/><path transform="translate(666)" d="M0 60H70V99Q85 51 142 57V126C99 121 73 135 73 182V260H0Z"/><path transform="translate(802)" d="M4 197H73Q76 218 108 218Q134 218 134 203C134 192 121 189 89 184C38 176 10 162 10 122C10 81 47 55 105 55C163 55 195 78 199 120H131Q128 101 104 101Q79 101 79 115C79 126 95 129 125 134C178 143 204 158 204 196C204 240 165 265 106 265C45 265 7 243 4 197Z"/><path transform="translate(1006)" d="M28 17L101 3V60H151V115H101V179Q101 204 128 204H150V260H105Q28 260 28 187V115H0V60H28Z"/><path transform="translate(1161)" d="M0 60H79L116 188L151 60H228L150 264C130 316 107 334 52 334H19V276H46Q75 276 77 259Z"/><path transform="translate(1393)" d="M0 0H73V260H0Z"/><path transform="translate(1471)" d="M211 178H71Q74 213 110 213Q135 213 143 195H210C201 238 162 265 108 265C42 265 0 224 0 160C0 98 44 55 107 55C174 55 212 99 212 163ZM72 139H141Q138 106 107 106Q77 106 72 139Z"/></g></svg></h1>
+    <div class="bio">
+      <p><strong class="lead">I’m Fredrik, the human behind Bearstyle.</strong>
+        I run IT at a games studio in Stockholm, Sweden.</p>
+      <p>At work, I like to be <span class="phrase">one step ahead</span> of the game.
+        <span class="home">At home, I’m still figuring out why yesterday’s espresso tasted better.</span></p>
+      <a class="invite" href="mailto:hello@bearstyle.se?subject=Hi%20Fredrik">Always up for a new adventure <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg></a>
     </div>
-  </footer>
-
-  <div class="grain" aria-hidden="true"></div>
-  <script src="factory.js" defer></script>
+  </section>
+</main>
+<footer>
+  <p>&copy; 2026 Fredrik Andersson. <span>All rights reserved.</span></p>
+  <a class="project" href="https://www.cupsy.co/">
+    <span>Personal project</span>
+    <img src="cupsy.png" width="23" height="23" alt="">
+    cupsy.co
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3.5 3H13v9.5"/></svg>
+  </a>
+  <button id="motion" type="button">Pause motion</button>
+</footer>
+<script src="glow.js"></script>
 </body>
 </html>

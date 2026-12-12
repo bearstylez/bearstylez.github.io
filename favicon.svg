@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="11 20 370 370"><g class="companion-art">
+ <defs>
+  <path id="cub-shape" d="M47 140C46 135 30 126 30 96C30 43 90 18 126 57Q133 66 143 62Q201 43 252 62Q260 66 268 57C304 17 365 44 365 94C365 123 346 134 347 141C349 149 369 176 367 226C365 314 287 375 198 375C105 375 24 316 25 223C25 181 48 148 47 140Z"/>
+  <clipPath id="cub-clip"><use href="#cub-shape"/></clipPath>
+  <linearGradient id="cub-base" x1="0" x2=".28" y1="0" y2="1">
+   <stop stop-color="#f8fbff"/><stop offset=".35" stop-color="#c6dfff"/><stop offset=".71" stop-color="#b6a9ff"/><stop offset="1" stop-color="#ffd4df"/>
+  </linearGradient>
+  <radialGradient id="cub-ice"><stop stop-color="#5aebff"/><stop offset=".44" stop-color="#75daff" stop-opacity=".86"/><stop offset="1" stop-color="#75daff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-blue"><stop stop-color="#356bff"/><stop offset=".55" stop-color="#6b70ff" stop-opacity=".78"/><stop offset="1" stop-color="#9272ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-rose"><stop stop-color="#ed52ff"/><stop offset=".54" stop-color="#cc61ff" stop-opacity=".77"/><stop offset="1" stop-color="#ff70ce" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-peach"><stop stop-color="#ffe2a8"/><stop offset=".56" stop-color="#ffb6ab" stop-opacity=".78"/><stop offset="1" stop-color="#ffb29c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-lilac"><stop stop-color="#9690ff"/><stop offset=".52" stop-color="#b3a5ff" stop-opacity=".73"/><stop offset="1" stop-color="#b3a5ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-light"><stop stop-color="#fff" stop-opacity=".66"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cub-rim" r=".61"><stop offset=".56" stop-color="white" stop-opacity="0"/><stop offset=".92" stop-color="white" stop-opacity=".20"/><stop offset="1" stop-color="#fff" stop-opacity=".54"/></radialGradient>
+ </defs>
+ <g clip-path="url(#cub-clip)">
+  <use href="#cub-shape" fill="url(#cub-base)"/>
+  <ellipse cx="288" cy="184" rx="211" ry="177" fill="url(#cub-ice)" data-shift="0"/>
+  <ellipse cx="87" cy="264" rx="176" ry="143" fill="url(#cub-rose)" data-shift="1"/>
+  <ellipse cx="211" cy="251" rx="156" ry="139" opacity=".8" fill="url(#cub-blue)" data-shift="2"/>
+  <ellipse cx="102" cy="361" rx="144" ry="100" fill="url(#cub-peach)" data-shift="3"/>
+  <circle cx="87" cy="104" r="96" fill="url(#cub-lilac)"/>
+  <circle cx="320" cy="97" r="86" fill="url(#cub-lilac)"/>
+  <ellipse cx="205" cy="87" rx="134" ry="128" fill="url(#cub-light)"/>
+  <use href="#cub-shape" fill="url(#cub-rim)"/>
+ </g>
+ <use href="#cub-shape" fill="none" stroke="#fff" stroke-opacity=".67" stroke-width="2.1"/>
+ <g fill="#0b0b0f" transform="rotate(-10.5 204 145)">
+  <g class="cub-eyes">
+   <path data-eye="" transform="translate(172 145)" d="M-18 0C-18-38 18-38 18 0C18 38-18 38-18 0Z"/>
+   <path data-eye="" transform="translate(236 145)" d="M-18 0C-18-38 18-38 18 0C18 38-18 38-18 0Z"/>
+  </g>
+  <path class="cub-nose" d="M198 171Q204 169 210 171C220 174 209 187 204 187C199 187 188 174 198 171Z"/>
+ </g>
+</g></svg>
