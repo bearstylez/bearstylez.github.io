@@ -71,7 +71,7 @@ function renderer(){
  uniform sampler2D subject,letters,landscape;
  uniform vec4 layoutBox;
  uniform vec3 trail[6];
- uniform float t,wordRatio,aspect,seed;
+ uniform float t,wordRatio,aspect,seed,revealScale;
  float grain(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973)); v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
  float cloud(vec2 d){return exp(-dot(d,d));}
  float glow(vec2 p,vec2 c,vec2 r){return cloud((p-c)/r);}
@@ -85,7 +85,7 @@ function renderer(){
    float n=grain(gl_FragCoord.xy)-.5;
    float a=sin(.59*t),b=cos(.42*t),c=sin(.33*t+1.4);
    // Warp the whole trail in screen space, so the two layers share one edge.
-   float radius=.88*clamp(aspect*.22,.15,.375);
+   float radius=.88*clamp(aspect*.22,.15,.375)*revealScale;
    vec2 space=p*vec2(aspect,1.)/radius;
    vec2 u=space+vec2(.26*t,-.21*t);
    vec2 bend=sin(4.7*u.yx+1.6*sin(3.2*u+vec2(.4,-.7)*t));
@@ -279,11 +279,12 @@ function renderer(){
    const aspect=width/height,side=Math.min(1.09,aspect*1.17);
    gl.uniform4f(scene.layoutBox,.50-side/aspect*.5,Math.max(.125,Math.min(.198,.99-side*.847)),side/aspect,side);
    gl.uniform1f(scene.t,age);gl.uniform1f(scene.aspect,aspect);gl.uniform1f(scene.wordRatio,Math.min(aspect*.25,.45));
+   gl.uniform1f(scene.revealScale,revealScale);
    gl.uniform3fv(scene.trail,trail);
    gl.drawArrays(gl.TRIANGLES,0,3);
  };
 }
-let draw,w,h,paused=motion.matches,visible=true,frame,last=0,age=0;
+let draw,w,h,revealScale=1,paused=motion.matches,visible=true,frame,last=0,age=0;
 let x=.5,y=.45,rx=0,ry=0,gaze=0,inside=false,timer;
 const trail=new Float32Array(18);
 function paint(dt){
@@ -316,6 +317,7 @@ function sync(){
 }
 function resize(){
  w=stage.clientWidth;h=stage.clientHeight;
+ revealScale=parseFloat(getComputedStyle(stage).getPropertyValue('--reveal-scale'))||1;
  stage.style.setProperty("--logo-width",Math.min(.924*w,1.8*.924*h)+"px");
  const scale=Math.min(devicePixelRatio,2,Math.sqrt(2350000/(w*h)));
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);paint(0);

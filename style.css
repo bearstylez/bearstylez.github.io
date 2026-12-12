@@ -15,20 +15,20 @@ a:hover svg { transform:translate(2px,-2px) }
 .glass:hover { transform:translateY(-2px); box-shadow:inset 0 2px 3px #fff,inset 0 -3px 4px #46786f38,0 0 0 1px #68cdaf77,0 6px 20px #8db2ff55 }
 .hello { min-height:48px; padding:0 23px; gap:11px }
 .hello svg { width:18px }
-.stage { position:relative; isolation:isolate; overflow:hidden; height:clamp(580px,min(81svh,64vw),1140px); background:#c5d0df }
+.stage { --reveal-scale:1; position:relative; isolation:isolate; overflow:hidden; height:clamp(580px,min(81svh,64vw),1140px); background:#c5d0df }
 .stage canvas,.poster { position:absolute; inset:0; width:100%; height:100% }
 .poster { background:linear-gradient(#c6d3e2 35%,#9995c5,#121a34) }
 .poster .bear { position:absolute; width:min(112vw,88vh); left:50%; top:13%; transform:translateX(-50%) }
-.poster .scenery {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse 17.6% 21.1% at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
+.poster .scenery {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
 .poster .ridge {position:absolute;filter:blur(clamp(1.6px,.32vw,8px));inset:17% 0 auto;width:100%;height:clamp(32%,40vw,88%);mask-image:linear-gradient(transparent,#000 17%,#000 55%,transparent 100%)}
 .stage.tracking .poster .scenery {opacity:.31}
 .poster:after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 18% 72%,#fc9864cb,transparent 37%),radial-gradient(ellipse at 79% 76%,#346aec8e,transparent 32%),linear-gradient(transparent 62%,#091229aa); transition:opacity .6s }
-.poster span {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse 17.6% 21.1% at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
+.poster span {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
 .poster span svg {position:absolute;left:50%;bottom:calc(4.9% - var(--logo-width,92.4vw)*.05736);transform:translateX(-50%);width:var(--logo-width,92.4%);overflow:visible}
 .poster text {font:bold 432px Arial,sans-serif;letter-spacing:-.088em}
 .poster text+text {font:italic 440px Georgia,"Times New Roman",serif;letter-spacing:-.078em;filter:drop-shadow(4px 0 14px white) drop-shadow(28px 2px 48px #ffffffcc)}
 .stage.tracking .poster span {opacity:1}
-.stage.tracking .poster:after {mask-image:radial-gradient(ellipse 17.6% 21.1% at var(--mx,-50%) var(--my,-50%),transparent 28%,black 100%)}
+.stage.tracking .poster:after {mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),transparent 28%,black 100%)}
 .stage.ready .poster { display:none }
 #motion {background:none;border:0;padding:0;min-height:44px;letter-spacing:inherit;white-space:nowrap}
 #motion:hover {text-decoration:underline;text-underline-offset:.25em}
@@ -58,7 +58,7 @@ footer #motion {justify-self:end}
   .project {grid-area:1/1/2/-1;justify-self:start}
   .hello {padding:0 16px;min-height:42px}
   a {font-size:14px}
-  .stage {height:clamp(490px,72svh,760px)}
+  .stage {--reveal-scale:1.12;height:clamp(490px,72svh,760px)}
   .poster .ridge {top:10.6%}
   .poster .bear {width:114vw;top:20%}
   .intro {display:block;padding:36px 6vw}
