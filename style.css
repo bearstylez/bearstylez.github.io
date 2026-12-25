@@ -4,17 +4,14 @@
 @font-face { font-family:"Inter fallback"; font-weight:400; src:local("Arial"); size-adjust:106.7%; ascent-override:90.8%; descent-override:22.6%; line-gap-override:0% }
 @font-face { font-family:"Inter fallback"; font-weight:600 700; src:local("Arial Bold"),local("Arial-BoldMT"); size-adjust:101.2%; ascent-override:95.7%; descent-override:23.9%; line-gap-override:0% }
 * { box-sizing:border-box }
-:root { color-scheme:light; --ink:#101d2c; --edge:clamp(24px,4.35vw,94px); --mint:#2aceab }
+:root { color-scheme:light; --ink:#101d2c; --edge:clamp(24px,4.35vw,94px) }
 body { margin:0; color:var(--ink); background:#f4f6fa; font-family:Inter,"Inter fallback","Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased }
 header,nav,a,button { display:flex; align-items:center }
-header { justify-content:flex-end }
-header { position:absolute; z-index:4; inset:0 0 auto; padding:clamp(24px,2.4vw,48px) var(--edge) }
-
-
+header { justify-content:flex-end; position:absolute; z-index:4; inset:0 0 auto; padding:clamp(24px,2.4vw,48px) var(--edge) }
 nav { gap:clamp(20px,2.25vw,40px) }
 a,button { color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent }
 a { font-size:15px; letter-spacing:-.035em; font-weight:600; text-decoration:none; gap:8px; min-height:44px }
-a svg,button svg { width:15px; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; fill:none; transition:transform .28s }
+a svg { width:15px; stroke:currentColor; stroke-width:1.75; stroke-linejoin:round; stroke-linecap:round; fill:none; transition:transform .28s }
 a:hover svg { transform:translate(2px,-2px) }
 .glass { justify-content:center; border-radius:99px; border:1px solid #fff9; background:linear-gradient(145deg,#fff9,#fff1 45%,#fff5),#dcf1ef44; box-shadow:inset 0 2px 3px #fff, inset 0 -3px 4px #63717a20,0 0 0 1px #869ba033, 0 6px 18px #36496512; backdrop-filter:blur(14px) saturate(155%); transition:transform .24s,box-shadow .24s }
 .glass:hover { transform:translateY(-2px); box-shadow:inset 0 2px 3px #fff,inset 0 -3px 4px #46786f38,0 0 0 1px #68cdaf77,0 6px 20px #8db2ff55 }
