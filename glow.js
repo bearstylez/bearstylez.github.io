@@ -1,6 +1,7 @@
 (()=>{
 const stage=document.querySelector('.stage'),canvas=stage.querySelector('canvas'),img=stage.querySelector('.bear'),ridge=stage.querySelector('.ridge');
 stage.classList.add('scripted');
+const line=document.querySelector('h1'),root=document.documentElement;
 const pause=document.querySelector('#motion'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 
 function renderer(){
@@ -24,41 +25,99 @@ function renderer(){
    }
    return {p,...names};
  };
- // Sculpt the projected portrait on a moving relief, with the shoulders anchored.
+ // Sculpt the projected portrait on a relief, then move each part by itself: ears, nose, chest and head.
  const model=program(`
  layout(location=0) in vec2 point;
- uniform vec3 pose;
+ uniform vec4 pose;   // turn, nod, tilt, slow lift of the head
+ uniform vec2 ears;
+ uniform float breath,sniff;
  out vec2 tex;
- float mound(vec2 c, vec2 radius){vec2 d=(point-c)/radius;return exp(-dot(d,d));}
+ out float light;
+ float mound(vec2 p,vec2 c,vec2 radius){vec2 d=(p-c)/radius;return exp(-dot(d,d));}
+ float relief(vec2 p){
+    return .17*mound(p,vec2(.5,.32),vec2(.42,.46))+.21*mound(p,vec2(.795,.352),vec2(.21,.18))
+       +.045*mound(p,vec2(.58,.26),vec2(.15,.06))
+       -.09*mound(p,vec2(.255,.12),vec2(.12,.13))-.09*mound(p,vec2(.735,.08),vec2(.10,.11));
+ }
+ vec2 turn(vec2 p,vec2 base,float a){float c=cos(a),s=sin(a);p-=base;return base+vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+ float part(vec2 c,vec2 r){return 1.-smoothstep(.45,1.,length((point-c)/r));}
  void main(){
     tex=point;
-    float head=1.-smoothstep(.39,.89,point.y);
-    float depth=.17*mound(vec2(.5,.32),vec2(.42,.46))+.17*mound(vec2(.775,.347),vec2(.22,.2))
-       +.045*mound(vec2(.58,.26),vec2(.15,.06));
-    vec3 v=vec3(point-vec2(.48,.53),depth);
+    float head=1.-smoothstep(.39,.89,point.y),body=smoothstep(.42,.95,point.y);
+    vec2 p=turn(point,vec2(.30,.24),ears.x*part(vec2(.255,.12),vec2(.17,.17)));
+    p=turn(p,vec2(.715,.19),ears.y*part(vec2(.735,.08),vec2(.14,.15)));
+    // The nose lifts and the muzzle bunches up behind it.
+    p+=sniff*(vec2(-.004,-.009)*mound(point,vec2(.845,.325),vec2(.085,.075))+vec2(.0,-.004)*mound(point,vec2(.76,.40),vec2(.10,.07)));
+    // Ribs and shoulders widen as the lungs fill.
+    p.x+=(point.x-.5)*.034*breath*body;
+    p.y-=.013*breath*body+.009*pose.w*(1.-body);
+    p=turn(p,vec2(.47,.66),pose.z*head);
+    float depth=relief(point);
+    vec3 v=vec3(p-vec2(.48,.53),depth);
     vec2 a=pose.xy*head;
     v.xz=mat2(cos(a.x),-sin(a.x),sin(a.x),cos(a.x))*v.xz;
     v.yz=mat2(cos(a.y),-sin(a.y),sin(a.y),cos(a.y))*v.yz;
-    v.y-=pose.z*.006*(1.-point.y);
-    gl_Position=vec4((v.xy+vec2(.48,.53))*2.-1.,0.,1.);
+    // Whatever swings towards the viewer grows a little.
+    v.xy/=1.-.38*(v.z-depth);
+    // Leave headroom in the buffer, so a raised ear is never cut off.
+    v.xy+=vec2(.48,.53);
+    gl_Position=vec4(v.x*2.-1.,(v.y+.08)/1.08*2.-1.,0.,1.);
+    // The light stays where it is while the head turns underneath it.
+    vec3 n=normalize(vec3((relief(point-vec2(.01,0))-relief(point+vec2(.01,0)))/.02,(relief(point-vec2(0,.01))-relief(point+vec2(0,.01)))/.02,1.));
+    vec3 m=n;
+    m.xz=mat2(cos(a.x),-sin(a.x),sin(a.x),cos(a.x))*m.xz;
+    m.yz=mat2(cos(a.y),-sin(a.y),sin(a.y),cos(a.y))*m.yz;
+    light=1.+1.9*dot(m-n,vec3(.75,-.36,.55));
  }`,`
  in vec2 tex;
+ in float light;
  uniform sampler2D skin;
- uniform float gaze;
+ uniform vec2 gaze;
+ uniform float blink,sniff,t,gust;
  out vec4 color;
+ float grain(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973)); v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+ float noise(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),mix(grain(i+vec2(0,1)),grain(i+vec2(1,1)),f.x),f.y);
+ }
+ vec2 size;
+ vec4 fur(vec2 xy){return texture(skin,xy/size);}
+ // One eye. The skin above it stretches down over the eyeball as the lid closes.
+ // axis runs from corner to corner; up and down are the opening above and below that line, in portrait pixels.
+ void eye(vec2 xy,vec2 c,vec2 axis,float span,float up,float down,float reach,vec2 look,inout vec4 col){
+   vec2 d=xy-c,side=vec2(-axis.y,axis.x);
+   float x=dot(d,axis),y=dot(d,side),u=x/span;
+   if(abs(u)>=1. || y<-up-reach || y>down+2.)return;
+   float arch=1.-u*u,top=-up*arch,edge=mix(top,down*arch,blink),start=top-reach;
+   float ball=smoothstep(0.,.5,arch)*(1.-smoothstep(.7,1.,abs(y)/(up+down)*1.5));
+   vec4 open=fur(xy-look*ball);
+   if(y<start)return;
+   float skinY=start+(y-start)*reach/max(edge-start,.001);
+   vec4 lid=fur(c+axis*x+side*skinY);
+   float shut=smoothstep(.05,.6,blink);
+   // A closed lid catches a little light on its curve and is darkest along the lashes.
+   lid.rgb+=shut*arch*smoothstep(start,edge,y)*vec3(.135,.098,.088)*(.7+.6*fur(c+axis*x*1.1+side*(y-up-reach*.9)).r*3.);
+   lid.rgb*=1.-.62*shut*exp(-pow((y-edge+1.)/1.7,2.));
+   col=mix(lid,open,smoothstep(edge-.8,edge+.8,y));
+ }
  void main(){
-
-   // Move the irises within the lids in portrait space before the head turns.
-   vec2 size=vec2(textureSize(skin,0));
-   vec2 xy=tex*size;
-   vec2 nearEye=xy-vec2(717.,327.);
-   vec2 farEye=xy-vec2(953.,312.);
-   nearEye.y+=.035*nearEye.x;
-   farEye.y-=.26*farEye.x;
-   float left=1.-smoothstep(.42,1.,length(nearEye/vec2(24.,15.4)));
-   float right=1.-smoothstep(.42,1.,length(farEye/vec2(14.2,10.6)));
-   float shift=gaze*(3.25*left+1.94*right);
-   color=texture(skin,tex-vec2(shift/size.x,0.));
+   size=vec2(textureSize(skin,0));
+   // Wind runs through the mane and the ear tips, and leaves the short hair of the face alone.
+   vec2 f=(tex-vec2(.74,.35))/vec2(.31,.25);
+   float mane=1.-exp(-dot(f,f)*dot(f,f));
+   float wave=noise(tex*vec2(7.,6.)+vec2(-1.05*t,.30*t)),strand=noise(tex*vec2(44.,27.)+vec2(-2.6*t,.9*t));
+   vec2 blow=vec2(.86,.42)*((wave-.5)*.0085+(strand-.5)*.0046*(.35+wave))*mane*gust;
+   vec2 at=tex-blow;
+   // Nostrils open with every sniff.
+   for(int i=0;i<2;i++){
+     vec2 c=i==0?vec2(.821,.327):vec2(.866,.323),d=(at-c)/vec2(.030,.030);
+     at=c+(at-c)*(1.-.24*sniff*exp(-dot(d,d)));
+   }
+   vec2 xy=at*size;
+   color=fur(xy);
+   eye(xy,vec2(722.,335.),normalize(vec2(66.,4.)),34.,23.,11.,38.,gaze*vec2(5.2,2.6),color);
+   eye(xy,vec2(955.,312.),normalize(vec2(145.,75.)),19.,12.,14.,17.,gaze*vec2(2.9,1.7),color);
+   color.rgb*=clamp(light,.55,1.5)*(1.+.10*(wave-.5)*mane*gust);
    color.rgb*=color.a;
  }`);
  const scene=program(`
@@ -69,200 +128,148 @@ function renderer(){
  }`,`
  in vec2 uv;
  out vec4 pixel;
- uniform sampler2D subject,letters,landscape;
+ uniform sampler2D subject,landscape;
  uniform vec4 layoutBox;
  uniform vec3 trail[6];
- uniform float t,wordRatio,aspect,seed,revealScale;
-vec3 northernSky(vec3 sky, vec2 p) {
- float phone=1.-smoothstep(.72,1.35,aspect);
- float h=.26*t;
- float x=p.x+(p.y-.27)*(.5-p.x)*.32+.015*sin(5.*p.y+11.*p.x+.5*h);
- float f=sin(10.*x+.72*sin(h)+.6);
- float wave=sin(17.*x+1.9*f+h*.68);
- float fold=sin(34.*x+2.7*wave-.7*h);
- float base=.315+(.096*f+.038*wave+.011*fold)*(1.-.38*phone)-.09*phone;
- float d=base-p.y;
- float u=x*max(1.,aspect)+.016*sin(14.*x+h)+.009*sin(25.*x-.77*h);
- float strands=.66+.095*sin(118.*u+3.*wave-1.6*h)+.06*sin(237.*u+3.*h)+.035*sin(495.*u-4.*h);
- float pulse=.72+.18*sin(16.*x-h*1.65)+.1*cos(28.*x+h);
- float height=.14+.04*wave+.036*sin(x*11.-h);
- float curtain=exp(-abs(d)/mix(.025,height,smoothstep(-.04,.04,d)));
- float edge=exp(-abs(d)/.028);
- float air=exp(-abs(d)/.14);
- float trail=exp(-abs(d+.052+.054*sin(13.*x+.7*h))/.024);
- float key=(.58+.42*smoothstep(.03,.31,abs(x-.5)))*smoothstep(.0,.105,p.y);
- // Daylight above the ridge, with a turquoise wash under the moving curtains.
- float tide=.5+.5*sin(7.*x-.65*h+wave*.48);
- float halo=exp(-abs(d)*4.);
- vec3 skyLight=mix(vec3(.79,.93,.99),vec3(.65,.935,.94),tide);
- vec3 bg=mix(sky,skyLight,.68+.13*halo);
- vec3 pool=mix(vec3(.35,.57,.94),vec3(.18,.76,.81),.42+.58*tide);
- bg=mix(bg,pool,key*(.46*air+.23*curtain));
- vec3 tint=mix(vec3(.26,.97,.72),vec3(.72,.49,1.),smoothstep(.035,.2,d));
- bg+=key*(vec3(-.065,.044,.02)*air*pulse+vec3(.22,.045,.19)*trail*pulse*.65);
- bg+=key*pulse*(tint*curtain*strands*.42+vec3(.62,.95,.78)*edge*.20);
- return bg-.84*max(bg-vec3(.95),vec3(0.));
-}
+ uniform float t,aspect,revealScale,dive;
+ uniform vec4 puff;   // where the nostrils are, seconds since the breath left them, strength
+ // The cub's own colours light the whole scene.
+ const vec3 NIGHT=vec3(.040,.038,.125);
+ const vec3 ICE=vec3(.30,.90,1.),BLUE=vec3(.17,.38,1.),VIOLET=vec3(.47,.31,.98),ROSE=vec3(.98,.40,.80),PEACH=vec3(1.,.64,.46);
 
  float grain(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973)); v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
- float cloud(vec2 d){return exp(-dot(d,d));}
- float glow(vec2 p,vec2 c,vec2 r){return cloud((p-c)/r);}
+ float glow(vec2 p,vec2 c,vec2 r){vec2 d=(p-c)/r;return exp(-dot(d,d));}
+ float noise(vec2 p){
+   vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(grain(i),grain(i+vec2(1,0)),f.x),mix(grain(i+vec2(0,1)),grain(i+vec2(1,1)),f.x),f.y);
+ }
+ float vapour(vec2 p){
+   float sum=0.,a=.53;
+   for(int i=0;i<4;i++){sum+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.1;a*=.5;}
+   return sum;
+ }
+ // Curtains of light: a bright lower hem, soft folds above it, violet at the top.
+ vec3 aurora(vec2 p){
+   float phone=1.-smoothstep(.72,1.35,aspect),h=.26*t;
+   float x=p.x+(p.y-.27)*(.5-p.x)*.32+.015*sin(5.*p.y+11.*p.x+.5*h);
+   float f=sin(10.*x+.72*sin(h)+.6),wave=sin(17.*x+1.9*f+h*.68),fold=sin(34.*x+2.7*wave-.7*h);
+   float d=.335+(.096*f+.038*wave+.011*fold)*(1.-.38*phone)-.09*phone-p.y;
+   float u=x*max(1.,aspect)+.016*sin(14.*x+h)+.009*sin(25.*x-.77*h);
+   float strands=.74+.10*sin(58.*u+3.*wave-1.6*h)+.06*sin(121.*u+3.*h);
+   float pulse=.72+.18*sin(16.*x-h*1.65)+.1*cos(28.*x+h);
+   float tall=.17+.05*wave+.04*sin(x*11.-h);
+   float curtain=exp(-abs(d)/mix(.034,tall,smoothstep(-.05,.05,d)));
+   vec3 tint=mix(vec3(.16,.95,.80),ICE*.95,smoothstep(.0,.09,d));
+   tint=mix(tint,vec3(.52,.36,1.),smoothstep(.07,.27,d));
+   return pulse*(tint*curtain*strands+vec3(.10,.34,.42)*exp(-abs(d)/.16));
+ }
  vec4 bear(vec2 p){
-   vec4 c=texture(subject,clamp(p,0.,1.));
-   c*=smoothstep(.0,.08,min(p.x,1.-p.x))*(1.-smoothstep(.81,1.,p.y));
-   return c;
+   vec4 c=texture(subject,clamp(vec2(p.x,(p.y+.08)/1.08),0.,1.));
+   return c*smoothstep(.0,.08,min(p.x,1.-p.x))*(1.-smoothstep(.81,1.,p.y));
  }
  void main(){
    vec2 p=uv;
+   float wide=smoothstep(.85,1.35,aspect);
    float n=grain(gl_FragCoord.xy)-.5;
-   float a=sin(.59*t),b=cos(.42*t),c=sin(.33*t+1.4);
-   // Warp the whole trail in screen space, so the two layers share one edge.
+   // As the page scrolls, the camera drifts and leaves the bear to the right of the text.
+   vec2 s=p+vec2(-.19*wide,.035)*dive;
+   // One liquid field clears the fog, following the pointer or the opening line.
    float radius=.88*clamp(aspect*.22,.15,.375)*revealScale;
-   vec2 space=p*vec2(aspect,1.)/radius;
-   vec2 u=space+vec2(.26*t,-.21*t);
+   vec2 u=p*vec2(aspect,1.)/radius+vec2(.26*t,-.21*t);
    vec2 bend=sin(4.7*u.yx+1.6*sin(3.2*u+vec2(.4,-.7)*t));
    bend+=.48*cos(9.2*u+2.3*sin(5.3*u.yx-t));
-   bend+=.19*sin(18.*u.yx+2.8*cos(7.*u+t));
-   // Widen the pool a little near the baseline so a word can be read in one glance.
-   float span=1.+.32*smoothstep(.57,.81,p.y)*smoothstep(.85,1.35,aspect);
    float flow=0.;
-   for(int i=0;i<6;i++) {
+   for(int i=0;i<6;i++){
      vec2 d=(p-trail[i].xy)*vec2(aspect,1.)/radius;
-     d.x/=span;
-     d+=bend*.165*smoothstep(.04,.64,length(d));
-     flow+=trail[i].z*cloud(d*vec2(1.34,1.66));
+     d+=bend*.15*smoothstep(.04,.64,length(d));
+     flow+=trail[i].z*exp(-dot(d*vec2(1.2,1.5),d*vec2(1.2,1.5)));
    }
-   float clear=smoothstep(.16,.66,flow);
-   float rim=4.*clear*(1.-clear);
-   vec2 q=(p-layoutBox.xy)/layoutBox.zw;
-   float face=glow(q,vec2(.72,.305),vec2(.35,.235));
-   float fog=clamp(.069+.93*smoothstep(.29,.77,q.y)+.69*(1.-smoothstep(.14,.49,q.x)),0.,1.)*(1.-clear)*(1.-face*.9);
-   // Two scales of drifting square cells break up the diffused silhouette.
-   vec2 grid=p*vec2(aspect,1.);
-   vec2 cells=floor(grid*96.+vec2(3.7,-.85)*t);
-   vec2 flecks=floor(grid*222.+vec2(6.7,1.1)*t);
-   float block=sin(grain(cells)*6.283+t*2.7)*.65+sin(grain(flecks)*6.283-t*4.1)*.35;
-   float dust=grain(gl_FragCoord.xy+floor(t*11.)*vec2(13.,37.))-.5;
+   float clear=smoothstep(.12,.74,flow);
+   // Two slow banks of fog drift past each other.
+   vec2 place=p*vec2(aspect,1.);
+   place+=.16*(vec2(noise(place*2.3+.05*t),noise(place.yx*2.1-.04*t+9.))-.5);
+   float swirl=.62*vapour(place*vec2(1.7,2.9)+vec2(-.045*t,.02*t))
+              +.38*vapour(place*vec2(3.1,4.7)+vec2(.06*t,-.03*t)+7.);
+   vec2 q=(s-layoutBox.xy)/layoutBox.zw;
+   float face=glow(q,vec2(.70,.30),vec2(.37,.27));
+   float open=(1.-clear*.95)*(1.-face*.96);
+   // The fog softens the far shoulder and the chest before it covers them.
+   float fog=clamp(.03+.95*smoothstep(.42,.92,q.y+.42*(swirl-.5))+.7*(1.-smoothstep(.10,.44,q.x+.34*(swirl-.5))),0.,1.)*open;
    vec2 scatter=vec2(n,grain(gl_FragCoord.yx+7.)-.5);
-   vec2 drift=vec2(.015*sin(16.*q.y+1.25*t),.008*cos(11.*q.x-1.6*t));
-   vec2 samplePt=q+fog*(scatter*vec2(.033,.014)+drift+vec2(.020,.007)*block+.014*dust)+rim*.012*bend;
-   vec4 fur=bear(samplePt)*.4;
-   for(int j=1;j<=6;j++){
-     float s=(float(j)+n)*.16667;
-     fur+=bear(samplePt+vec2((.145+.035*sin(t+11.*q.y))*s*s,.012*s)*fog)*.10;
+   vec2 drift=vec2(.012*sin(9.*q.y+.8*t),.006*cos(7.*q.x-t));
+   vec2 at=q+fog*(scatter*vec2(.018,.012)+drift);
+   // Soft focus in every direction, so the fog leaves no streaks.
+   vec4 fur=bear(at)*.16;
+   for(int j=0;j<12;j++){
+     float k=sqrt((float(j)+.5)/12.),turn=2.399963*float(j)+n*6.283;
+     fur+=bear(at+vec2(cos(turn),sin(turn))*k*.044*fog)*.07;
    }
-   vec3 col=mix(vec3(.754,.800,.866),vec3(.817,.867,.912),1.-p.x);
-   col+=vec3(.04,.045,.06)*glow(p,vec2(.67,.19),vec2(.37,.32));
-   col=mix(col,vec3(.48,.59,.79),smoothstep(.29,.83,p.y));
-   col=mix(col,vec3(.034,.083,.162),smoothstep(.55,1.,p.y));
-   if(p.y<.72 && fur.a<.999) col=mix(col,northernSky(col,p),(1.-smoothstep(.45,.72,p.y)));
-   // Reveal the distant scenery behind the fur, only in the liquid clearing.
-   if(clear>0.){
+   // Deep blue overhead, opening through azure and violet to a pink horizon.
+   vec3 col=mix(vec3(.055,.085,.36),vec3(.13,.27,.80),smoothstep(-.02,.34,s.y));
+   col=mix(col,vec3(.40,.42,.96),smoothstep(.26,.54,s.y));
+   col=mix(col,vec3(.90,.54,.86),smoothstep(.44,.74,s.y)*(.55+.45*smoothstep(.2,1.,s.x)));
+   col+=aurora(s)*.80*smoothstep(-.12,.12,s.y);
+   col+=(swirl-.47)*vec3(.16,.20,.26)*smoothstep(.0,.4,s.y);
+   // The sun is just under the ridge, off to the right.
+   vec2 sun=vec2(1.03,.56);
+   col=mix(col,PEACH,.80*glow(s,sun,vec2(.25,.17)));
+   col+=vec3(.30,.10,.10)*glow(s,sun,vec2(.50,.30));
+   // The far ridge is a hint in the haze until the fog is parted.
+   {
      float height=clamp(aspect*.4,.32,.88);
      float horizon=mix(.106,.17,smoothstep(.70,1.22,aspect));
-     vec2 terrain=vec2(p.x,(p.y-horizon)/height);
+     vec2 terrain=vec2(s.x,(s.y-horizon)/height);
      float veil=smoothstep(.04,.18,terrain.y)*(1.-smoothstep(.59,.99,terrain.y));
-     // Keep the landscape softly out of focus even at the centre of the reveal.
-     vec4 hills=textureLod(landscape,terrain,log2(float(textureSize(landscape,0).x)/169.));
-     // Sunset reflected in the pine layers, fading into the mountain mist.
-     float pineShade=1.-smoothstep(.42,.77,hills.g);
-     float forest=smoothstep(.22,.58,terrain.y)*(.50+.50*pineShade);
-     float sunward=.46+.54*smoothstep(.33,.96,terrain.x);
-     hills.rgb+=vec3(.475,.10,-.082)*forest*sunward;
-     col=mix(col,hills.rgb,.31*clear*veil*hills.a);
+     vec4 hills=textureLod(landscape,terrain,log2(float(textureSize(landscape,0).x)/230.));
+     float light=dot(hills.rgb,vec3(.3,.5,.2));
+     vec3 ridge=mix(vec3(.10,.10,.36),vec3(.62,.56,.95),smoothstep(.12,.92,light));
+     col=mix(col,ridge,(.10+.52*clear)*veil*hills.a);
    }
-   vec3 shade=fur.rgb*vec3(.89,.95,1.06)+vec3(.002,.026,.057)*fur.a;
-   shade+=vec3(.11,.06,.02)*fur.rgb*clear;
-   col=col*(1.-fur.a)+shade;
-   // Diffuse the background light without softening the fur or foreground lettering.
-   float backdrop=1.-fur.a;
-   vec2 g=p;
-   g.y+=(.045*sin(p.x*6.+t*.42)+.026*cos(p.x*11.+t*.44))*(1.-.34*backdrop);
-   g.x+=.025*sin(p.y*9.+t*.31);
-   vec2 spread=vec2(1.)+backdrop*vec2(.17,.28);
-   float mask=(1.-clear*.96)*(1.-face*.97);
-   float blue=glow(g,vec2(.301+.079*a,.54+.09*b),vec2(.32,.23)*spread);
-   float rose=glow(g,vec2(.14+.082*c,.68+.092*a),vec2(.34,.17)*spread);
-   float peach=glow(g,vec2(.047+.085*b,.7+.092*a),vec2(.24,.115)*spread);
-   float cyan=glow(g,vec2(.68+.14*b,.77+.045*c),vec2(.24,.14)*spread);
-   float violet=glow(g,vec2(.5+.13*a,.75+.09*b),vec2(.46,.22)*spread);
-   float sunset=glow(g,vec2(.975+.10*b,.52+.11*a),vec2(.24,.23)*spread);
-   col=mix(col,vec3(.102,.38,.98),mask*blue*.84);
-   col=mix(col,vec3(.447,.259,.894),mask*violet*.78);
-   col=mix(col,vec3(.984,.399,.721),mask*rose*.81);
-   col=mix(col,vec3(1.,.658,.402),mask*peach*.98);
-   col+=mask*(vec3(.06,.59,.79)*cyan+vec3(.34,.108,.053)*sunset);
-   col+=mask*vec3(.17,.28,.41)*glow(g,vec2(.28+.09*b,.43+.15*a),vec2(.19,.084)*spread);
-   col=mix(col,vec3(.018,.049,.097),smoothstep(.775,1.05,p.y)*.87);
-   {
-     float pool=glow(p,vec2(.91+.065*a,.68+.045*b),vec2(.33,.25));
-     float mist=backdrop*(1.-clear*.76);
-     col=mix(col,vec3(.19,.97,.90),mist*pool*.32);
-     col+=mist*(vec3(.05,.085,.09)*smoothstep(.4,.91,p.y)+vec3(.03,.05,.035)*pool);
-     // Keep the light source just offscreen, behind the bear.
-     vec2 west=vec2(1.025,.405+.012*sin(.19*t));
-     float warmth=glow(p,west,vec2(.153,.132));
-     float glint=glow(p,west,vec2(.090,.055));
-     col=mix(col,vec3(1.,.72,.66),mist*warmth*.54);
-     col+=mist*glint*vec3(.13,.044,.002);
+   // The coat takes the sky's colours: peach from the sun, ice from the aurora.
+   float lum=dot(fur.rgb,vec3(.3,.5,.2));
+   vec3 coat=fur.rgb*vec3(.96,.95,1.08)+lum*vec3(.02,.05,.16);
+   float low=0.,high=0.;
+   for(int j=1;j<=4;j++){
+     float k=float(j)+n*.8;
+     low+=bear(q+vec2(.0058,-.0016)*k).a;high+=bear(q+vec2(-.0036,-.0050)*k).a;
    }
-   float haze=max(max(blue,rose),max(cyan,violet));
-   col+=n*(.037+.134*haze*mask+.038*fog)*(1.-.43*backdrop);
-   col+=(block*.051+dust*.074)*fog*fur.a;
-   col+=rim*vec3(.039,.065,.09);
-   // Anchor the descender just inside the portrait, even on ultrawide screens.
-   vec2 w=vec2((p.x-.5)*aspect*.25/wordRatio+.5,(p.y-.951)/wordRatio+.788);
-   // Let a small, faint patch of solid ink show through the moving fog.
-   if(w.y>0. && w.y<1. && w.x>0. && w.x<1.){
-     float cycle=t*.152;
-     float id=floor(cycle)+seed;
-     float ph=fract(cycle);
-     float envelope=smoothstep(.06,.43,ph)*(1.-smoothstep(.48,.91,ph));
-     float anchor=.11+.76*grain(vec2(id,3.8));
-     float row=mix(.395,.585,grain(vec2(1.7,id)));
-     vec2 mist=w+vec2(.004,.012)*(scatter+block*.6+dust*.36)+drift*.29;
-     float opening=glow(mist,vec2(anchor+.10*(ph-.5),row+.04*sin(t)),vec2(.049,.115));
-     if(opening>.005 && envelope>0.){
-       float fill=texture(letters,w+scatter*vec2(.003,.012)).a;
-       col=mix(col,vec3(.97,.98,1.),fill*opening*envelope*.22*(1.-clear)*(.86+.14*haze));
-     }
+   low=fur.a*(1.-low*.25)*smoothstep(.40,.72,q.x)*(1.-fog);
+   high=fur.a*(1.-high*.25)*(1.-smoothstep(.45,.80,q.x))*(1.-fog*.8);
+   vec3 rim=vec3(1.,.52,.36)*low*(.18+2.6*lum)+vec3(.20,.72,1.)*high*(.12+1.7*lum)*(.45+1.1*noise(vec2(q.x*4.-.5*t,.35*t)));
+   col=col*(1.-fur.a)+coat+rim;
+   // Warm breath in cold air: a small cloud that leaves the nose, slows down, spreads and thins.
+   if(puff.w>0. && puff.z<5.){
+     float s=puff.z,slow=1.-exp(-1.5*s);
+     vec2 o=q-puff.xy,c=vec2(.150*slow+.012*s,.034*slow-.024*s);
+     o+=.030*slow*(vec2(noise(q*13.-vec2(.9*s,0.)),noise(q.yx*13.+vec2(5.,.6*s)))-.5);
+     float along=clamp(dot(o,c)/max(dot(c,c),1e-5),0.,1.);
+     float d=length(o-c*along)/((.016+.088*slow)*mix(.30,1.,along));
+     // Turbulence eats into the cloud from the edges, so it breaks up into wisps.
+     float wisp=vapour(q*vec2(17.,22.)-vec2(2.1*slow,-.55*s)+1.3*noise(q*9.+.4*s));
+     float cloud=smoothstep(.0,.62,wisp+.10-.36*d)*exp(-d*d*.45)*mix(exp(-1.6*s),1.,along);
+     cloud*=puff.w*smoothstep(0.,.18,s)*exp(-.50*s)*smoothstep(5.,3.6,s);
+     col=mix(col,mix(vec3(.74,.88,1.),vec3(.96,.90,1.),smoothstep(-.05,.12,o.x)),clamp(cloud*1.35,0.,.72));
    }
-   // The same continuous liquid field clears both the portrait and the type.
-   // There is no cursor-height switch or whole-word opacity.
-   if(clear>0. && w.y>-.3 && w.y<1.3 && w.x>-.06 && w.x<1.2){
-     vec2 wordPos=w;
-     w+=rim*bend*vec2(.007,.032);
-     // Keep the solid ink separate from the soft white light outside it.
-     // Taper the diffusion across the phrase, with extra bloom on the last letters.
-     float softness=smoothstep(.23,.94,w.x);
-     float tail=smoothstep(.645,.96,w.x);
-     float ink=texture(letters,clamp(w,0.,1.)).a;
-     float halo=0.,plume=0.;
-     for(int j=0;j<20;j++){
-       float k=(float(j)+.5)/20.;
-       float theta=2.399963*float(j)+n*1.6;
-       vec2 disk=vec2(cos(theta),sin(theta))*k;
-       vec2 offset=disk*vec2(1.,4.)*(.003+.013*softness+.018*tail);
-       halo+=texture(letters,clamp(w-offset,0.,1.)).a;
-       if(tail>.001){
-         vec2 drift=vec2(.118*k,.194*disk.y)+vec2(.012*n,.032*dust);
-         plume+=texture(letters,clamp(w-tail*drift,0.,1.)).a;
-       }
-     }
-     halo*=.05;
-     plume*=.05*tail;
-     float wet=clear*smoothstep(.18,.84,flow+n*.035);
-     float glowAlpha=(halo*(.12+softness*1.35)+plume*2.08)*(1.+n*.24+dust*.08);
-     float core=max(ink,smoothstep(.02,.48,halo)*(.025+.26*softness));
-     // A soft horizontal flare runs through the final letters, inside the liquid opening.
-     vec2 flare=wordPos-vec2(.904+.012*sin(t*.51),.512+.009*sin(t*.82));
-     float streak=glow(flare,vec2(0.),vec2(.122,.006))*2.8
-                 +glow(flare,vec2(0.),vec2(.103,.030))*1.12
-                 +glow(flare,vec2(0.),vec2(.072,.106))*.83;
-     glowAlpha+=streak*(.97+.1*dust);
-     float white=1.-(1.-core)*exp(-glowAlpha);
-     col=mix(col,vec3(1.),white*wet);
-   }
+   // The fog bank glows from within, in slow pools of the same colours.
+   float bank=open*clamp(.92*smoothstep(.44,.86,p.y+.36*(swirl-.5))+.70*glow(p,vec2(.17,.50),vec2(.30,.30))*smoothstep(.25,.65,swirl+.1),0.,1.);
+   float a=sin(.29*t),b=cos(.23*t);
+   vec3 air=mix(BLUE,VIOLET,smoothstep(.30,.72,p.y+.10*a+.5*(swirl-.5)));
+   air=mix(air,ROSE,.97*glow(p,vec2(.08+.04*b,.70+.04*a),vec2(.35,.21)));
+   air*=.70+.62*smoothstep(.22,.74,swirl);
+   // Peach goes on last: dimmed, it would turn brown.
+   air=mix(air,PEACH,.88*glow(p,vec2(.0+.04*a,.74+.04*b),vec2(.19,.12)));
+   air=mix(air,ICE*vec3(.8,.92,1.),.72*glow(p,vec2(.86+.05*b,.72+.03*a),vec2(.24,.13)));
+   col=mix(col,air,bank*.86);
+   // Night gathers at the foot of the page and rises as it scrolls.
+   col=mix(col,NIGHT,smoothstep(.66,1.02,p.y-.05*(swirl-.5))*.93);
+   float from=mix(1.02,-.62,dive);
+   float rise=smoothstep(from,from+.62,p.y+.10*(swirl-.5));
+   float side=smoothstep(.34,.76,p.x)*wide;
+   float keep=mix(.21,mix(.22,.72,side),wide);
+   // Behind the text the colours cool towards violet as they dim.
+   vec3 hush=mix(vec3(.62,.70,1.25),vec3(1.),side);
+   col=mix(col,NIGHT+(max(col-NIGHT,0.))*keep*hush+rim*fur.a*.45*wide,rise);
+   col+=n*.022;
    pixel=vec4(col,1.);
  }`);
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -285,27 +292,10 @@ vec3 northernSky(vec3 sky, vec2 p) {
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1152,1152,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     return tex;
  }
- const label=document.createElement('canvas');label.width=3072;label.height=768;
- // Use the same text runs as the fallback, fitted to their ink bounds.
- const ctx=label.getContext('2d');
- ctx.fillStyle='white';
- for(const run of stage.querySelectorAll('.poster text')){
-   const style=getComputedStyle(run);
-   ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-   ctx.letterSpacing=style.letterSpacing;
-   const metrics=ctx.measureText(run.textContent);
-   const width=metrics.actualBoundingBoxLeft+metrics.actualBoundingBoxRight;
-   ctx.save();
-   ctx.translate(+run.getAttribute('x'),+run.getAttribute('y'));
-   ctx.scale(+run.getAttribute('textLength')/width,1);
-   ctx.fillText(run.textContent,metrics.actualBoundingBoxLeft,0);
-   ctx.restore();
- }
  gl.useProgram(model.p);
  gl.uniform1i(model.skin,0);
  texture(0,img);
  gl.useProgram(scene.p);
- texture(1,label);
  // Start with the portrait even if the secondary image is still downloading.
  const hills=texture(3,ridge.naturalWidth?ridge:null);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -321,14 +311,16 @@ vec3 northernSky(vec3 sky, vec2 p) {
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture(2,null),0);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Portrait buffer unavailable');
  let firstFrame=true;
- gl.uniform1f(scene.seed,Math.floor(Math.random()*2048));
- gl.uniform1i(scene.subject,2);gl.uniform1i(scene.letters,1);gl.uniform1i(scene.landscape,3);
- return (width,height,age,rx,ry,trail,gaze)=>{
+ gl.uniform1i(scene.subject,2);gl.uniform1i(scene.landscape,3);
+ return (width,height,age,bear,trail,dive)=>{
    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.viewport(0,0,1152,1152);
    gl.useProgram(model.p);gl.bindVertexArray(vao);
    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-   gl.uniform1f(model.gaze,gaze);
-   gl.uniform3f(model.pose,rx*.136+.018*Math.sin(age*.5),ry*.10,Math.sin(age*1.21));
+   const yaw=bear.x*.215,nod=bear.y*.135;
+   gl.uniform2f(model.gaze,bear.lookX,bear.lookY);gl.uniform1f(model.blink,bear.blink);
+   gl.uniform4f(model.pose,yaw,nod,bear.tilt,bear.lift);gl.uniform2f(model.ears,bear.near,bear.far);
+   gl.uniform1f(model.breath,bear.breath);gl.uniform1f(model.sniff,bear.sniff);
+   gl.uniform1f(model.t,age);gl.uniform1f(model.gust,bear.gust);
    gl.drawElements(gl.TRIANGLES,ids.length,gl.UNSIGNED_SHORT,0);
    // Check the actual fur layer once, before the opaque sky can conceal a failed upload.
    if(firstFrame){
@@ -340,7 +332,11 @@ vec3 northernSky(vec3 sky, vec2 p) {
    gl.useProgram(scene.p);gl.bindVertexArray(null);
    const aspect=width/height,side=Math.min(1.09,aspect*1.17);
    gl.uniform4f(scene.layoutBox,.50-side/aspect*.5,Math.max(.125,Math.min(.198,.99-side*.847)),side/aspect,side);
-   gl.uniform1f(scene.t,age);gl.uniform1f(scene.aspect,aspect);gl.uniform1f(scene.wordRatio,Math.min(aspect*.25,.45));
+   gl.uniform1f(scene.t,age);gl.uniform1f(scene.aspect,aspect);gl.uniform1f(scene.dive,dive);
+   // Follow the nostrils through the same turn as the mesh above.
+   const z=.26,nx=.395*Math.cos(yaw)+z*Math.sin(yaw),nz=z*Math.cos(yaw)-.395*Math.sin(yaw);
+   const ny=-.19*Math.cos(nod)+nz*Math.sin(nod),near=1/(1-.38*(nz*Math.cos(nod)+.19*Math.sin(nod)-z));
+   gl.uniform4f(scene.puff,.48+nx*near-bear.tilt*-.32,.53+ny*near+bear.tilt*.405-.009*bear.lift,bear.puff,bear.power);
    gl.uniform1f(scene.revealScale,revealScale);
    gl.uniform3fv(scene.trail,trail);
    gl.drawArrays(gl.TRIANGLES,0,3);
@@ -351,32 +347,93 @@ vec3 northernSky(vec3 sky, vec2 p) {
  };
 }
 let draw,w,h,revealScale=1,paused=motion.matches,visible=true,frame,last=0,age=0;
-let x=.5,y=.45,rx=0,ry=0,gaze=0,inside=false,timer;
+let x=.5,y=.45,inside=false,timer;
+// What the bear is doing right now. Each part keeps its own time, which is what makes it look alive.
+const bear={x:0,y:0,vx:0,vy:0,lookX:0,lookY:0,tilt:0,lift:0,breath:0,blink:0,near:0,far:0,sniff:0,gust:1,puff:9,power:0};
+const between=(a,b)=>a+Math.random()*(b-a),hold=(n,a=0,b=1)=>Math.min(b,Math.max(a,n)),soft=n=>{n=hold(n);return n*n*(3-2*n)};
+const next={blink:2.6,near:3.4,far:5.2,sniff:7.5,glance:6};
+const since={blink:9,near:9,far:9,sniff:9};
+let lungs=0,out=false,slow=1,again=false,wander={x:0,y:0,tilt:0},stirred=-9,quick=false;
+function startle(){
+ // A click or a tap: both ears flick, it blinks and huffs.
+ next.near=age;next.far=age+.07;next.blink=age+.05;bear.puff=0;bear.power=1;
+}
+function rest(){
+ // Motion is off: eyes open, head level, nothing halfway through.
+ Object.assign(bear,{x:0,y:0,vx:0,vy:0,lookX:0,lookY:0,tilt:0,lift:0,breath:0,blink:0,near:0,far:0,sniff:0,puff:9,power:0});
+ for(const k in since)since[k]=9;
+}
+function live(dt,glance,read){
+ const ease=k=>1-Math.exp(-dt*k);
+ for(const k in since){
+   since[k]+=dt;
+   if(age>next[k]){since[k]=0;next[k]=age+{blink:()=>between(2.2,6),near:()=>between(3.5,10),far:()=>between(4,12),sniff:()=>between(11,20)}[k]()}
+ }
+ // Attention: the pointer while it moves, otherwise whatever a bear finds interesting.
+ const watching=inside && age-stirred<5;
+ if(age>next.glance){
+   next.glance=age+between(2.4,6.2);
+   wander=Math.random()<.3?{x:.1,y:0,tilt:0}:{x:between(-1,.75),y:between(-.65,.55),tilt:Math.random()<.35?between(-.055,.055):0};
+   if(Math.random()<.5)next.blink=Math.min(next.blink,age+.04);
+ }
+ let to=wander;
+ if(watching)to={x:x*2-1,y:y*2-1,tilt:hold((x-.62)*-.09,-.05,.05)};
+ else if(read>0 && read<1)to={x:glance*.75,y:.55*Math.sin(read*Math.PI),tilt:.03*Math.sin(read*Math.PI)};
+ // Sniffing: three quick pulls with the nose raised, then one long warm breath.
+ const s=since.sniff,air=s<1.5?Math.sin(Math.PI*s/1.5):0;
+ bear.sniff=air*Math.max(0,Math.sin(s*Math.PI*2*2.1));
+ if(s-dt<1.5 && s>=1.5){bear.puff=0;bear.power=1}
+ // The head has weight: it starts late, swings a touch too far and settles.
+ for(const [k,v,goal] of [['x','vx',to.x],['y','vy',to.y-.5*air]]){
+   for(let i=0;i<2;i++){bear[v]+=((goal-bear[k])*17-bear[v]*6.6)*dt*.5;bear[k]+=bear[v]*dt*.5}
+ }
+ bear.tilt+=(to.tilt-bear.tilt)*ease(2.6);
+ // The eyes jump there first, then drift back to centre as the head catches up.
+ bear.lookX+=(hold(to.x*1.15-bear.x*.72,-1,1)-bear.lookX)*ease(24);
+ bear.lookY+=(hold(to.y*1.1-bear.y*.7,-1,1)-bear.lookY)*ease(24);
+ // Lids close fast and open slower. Now and then it blinks twice.
+ const b=since.blink/slow;
+ bear.blink=.05+.95*soft(b/.075)*(1-soft((b-.115)/.19));
+ if(since.blink===0){slow=between(1,1.45);if(again=!again && Math.random()<.22)next.blink=age+.42}
+ // Ears: a sharp flick that rings out, on top of a slow turn towards whatever it hears.
+ const flick=n=>n<.9?Math.sin(n*25)*Math.exp(-n*6.2):0;
+ bear.near=-.19*flick(since.near)+.045*bear.lookX+.05*air;
+ bear.far=.17*flick(since.far)+.035*bear.lookX-.04*air;
+ // Breathing: in, a longer way out, a short rest.
+ lungs=(lungs+dt/4.9)%1;
+ const full=lungs<.38?soft(lungs/.38):1-soft((lungs-.40)/.42);
+ if(lungs<.38)out=false;
+ else if(!out && lungs>.42){out=true;if(bear.puff>2.4){bear.puff=0;bear.power=.62}}
+ bear.breath+=(full-bear.breath)*ease(9);bear.lift+=(full-bear.lift)*ease(3.2);
+ bear.puff+=dt;
+ bear.gust=.85+.45*Math.sin(age*.37)+.25*Math.sin(age*.91+2);
+ // Only a blink and the snap of an ear need every frame.
+ quick=b<.31 || since.near<.3 || since.far<.3;
+}
 const trail=new Float32Array(18);
-// As the page opens, the fog parts along the whole line, then closes or gathers at the pointer.
-const parts=.7,closes=4.1,done=6.2;
+// Where the tagline sits in the scene, and how far the page has been scrolled (0 to 1).
+let word={x:.05,w:.45,y:.88},dive=0,depth=0;
+// As the page opens, the fog parts along the tagline, then drifts back or gathers at the pointer.
+const parts=.35,closes=3.4,done=5.4;
 let opening=0,lined=true,busy=0;
 function paint(dt){
  const ease=k=>paused?1:1-Math.exp(-dt*k);
+ dive+=(depth-dive)*ease(9);
+ if(Math.abs(depth-dive)<.0005)dive=depth;
  if(lined && draw && !paused){
    opening+=dt;
    if(opening>done || (inside && opening>closes))lined=false;
  }
  if(!paused){
-   // The eyes lead the head and ease back to neutral on leave.
    // Until there is a pointer to follow, the bear reads along with the opening line.
    const read=lined?Math.min(1,Math.max(0,(opening-parts)/(closes-parts))):0;
-   const glance=-.8*Math.sin(read*2*Math.PI);
-   const look=inside?Math.tanh((x-.5)*3.25):glance;
-   gaze+=(look-gaze)*ease(inside?9:5);
-   age+=dt;rx+=((inside?x*2-1:glance*.6)-rx)*ease(3);ry+=((inside?y*2-1:.5*Math.sin(read*Math.PI))-ry)*ease(3);
+   age+=dt;live(dt,Math.sin(read*Math.PI)*(word.x+word.w*read-.55)*1.9,read);
  }
  for(let i=0;i<6;i++){
    const k=i*3;
    if(lined){
      const at=opening-i*.14,open=paused || (at>parts && at<closes);
-     // Follow the lettering, which sits lower on narrow screens (see wordRatio).
-     trail[k]=.07+.174*i;trail[k+1]=.951-.27*Math.min(w/h*.25,.45);
+     trail[k]=word.x+word.w*(.04+.184*i);trail[k+1]=word.y;
      trail[k+2]+=((open?.6:0)-trail[k+2])*ease(open?2.6:2.2);
      continue;
    }
@@ -384,11 +441,11 @@ function paint(dt){
    trail[k+1]+=((i?trail[k-2]:y)-trail[k+1])*ease(i?11:35);
    trail[k+2]+=((inside?.72/(1+i):0)-trail[k+2])*ease(inside?9:4);
  }
- if(draw)draw(w,h,age,rx,ry,trail,gaze);
+ if(draw)draw(w,h,age,bear,trail,dive);
 }
 function tick(now){
  // Every frame up to 90 Hz while something is responding, about 30 a second while it only drifts.
- if(last && now-last<(inside||lined||now<busy?10:28)){frame=requestAnimationFrame(tick);return}
+ if(last && now-last<(inside||lined||quick||now<busy?10:28)){frame=requestAnimationFrame(tick);return}
  paint(last?Math.min(.1,(now-last)/1000):.025);
  last=now;frame=requestAnimationFrame(tick);
 }
@@ -402,13 +459,20 @@ function sync(){
 function resize(){
  w=stage.clientWidth;h=stage.clientHeight;
  revealScale=parseFloat(getComputedStyle(stage).getPropertyValue('--reveal-scale'))||1;
- stage.style.setProperty("--logo-width",Math.min(.924*w,1.8*.924*h)+"px");
+ const r=line.getBoundingClientRect();
+ word={x:Math.max(.02,r.left/w),w:r.width/w,y:(r.top+scrollY+r.height*.47)/h};
  const scale=Math.min(devicePixelRatio,2,Math.sqrt(2350000/(w*h)));
- canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);paint(0);
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);scrolled();paint(0);
+}
+function scrolled(){
+ const room=root.scrollHeight-innerHeight;
+ depth=room>0?Math.min(1,Math.max(0,scrollY/room)):0;
+ busy=performance.now()+700;
+ if(paused)paint(0);
 }
 function leave(){
  if(inside)busy=performance.now()+1500;
- inside=false;stage.classList.remove('tracking');
+ inside=false;
  // With reduced motion the line simply stays open whenever the pointer is elsewhere.
  if(paused)lined=motion.matches;
  if(paused)paint(0);
@@ -416,17 +480,13 @@ function leave(){
 function point(e){
  clearTimeout(timer);
  if(e.target.closest('button,a'))return leave();
- const r=stage.getBoundingClientRect();
- x=(e.clientX-r.left)/w;y=(e.clientY-r.top)/h;
+ x=e.clientX/w;y=e.clientY/h;
  if(x<0||x>1||y<0||y>1)return leave();
  if(paused)lined=false;
+ stirred=age;
+ if(e.type==='pointerdown' && !paused)startle();
  if(!inside && !lined)for(let k=0;k<18;k+=3){trail[k]=x;trail[k+1]=y}
  inside=true;
- if(!draw){
-   stage.classList.add('tracking');
-   stage.style.setProperty('--mx',x*100+'%');
-   stage.style.setProperty('--my',y*100+'%');
- }
  if(paused)paint(0);
 }
 let portraitReady=false;
@@ -464,17 +524,18 @@ async function loadPortrait(){
    }catch(error){console.warn('Portrait did not load',error)}
  }
 }
-pause.onclick=()=>{paused=!paused;lined=false;leave();sync()};
-motion.onchange=()=>{paused=motion.matches;leave();sync()};
+pause.onclick=()=>{paused=!paused;if(paused)rest();lined=false;leave();sync()};
+motion.onchange=()=>{paused=motion.matches;if(paused)rest();leave();sync()};
 window.addEventListener('pointermove',point);window.addEventListener('pointerdown',point);
 window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')timer=setTimeout(leave,1200)});
-window.addEventListener('scroll',leave,{passive:true});
+window.addEventListener('scroll',()=>{scrolled();leave()},{passive:true});
 window.addEventListener('pointercancel',leave);window.addEventListener('blur',leave);
 document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave()});
 document.addEventListener('visibilitychange',sync);window.addEventListener('resize',resize);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;stage.classList.remove('ready');stage.classList.add('fallback');sync()});
 canvas.addEventListener('webglcontextrestored',start);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
+document.fonts?.ready.then(resize);
 resize();sync();loadPortrait();
 })();
 
@@ -510,20 +571,24 @@ resize();sync();loadPortrait();
    }
    schedule();
  });
- let paused=reduced.matches,frame=0,last=0,age=0,blink=2.15,x=0,y=0,tx=0,ty=0;
+ let paused=reduced.matches,frame=0,last=0,age=0,blink=2.15;
  let pointer=null;
+ // Every cub looks at the pointer from where it sits.
+ const looks=new Map();
  function point(){
-   const art=visible.values().next().value;
-   if(!art||!pointer||paused){tx=ty=0;return}
-   const r=art.querySelector('use[stroke]').getBoundingClientRect();
-   const a=pointer.x-r.left-r.width*.51,b=pointer.y-r.top-r.height*.40;
-   const d=Math.hypot(a,b,Math.max(70,r.width*1.5));
-   tx=a/d;ty=b/d;
+   for(const art of visible){
+     const look=looks.get(art);
+     if(!pointer||paused){look.tx=look.ty=0;continue}
+     const r=art.querySelector('use[stroke]').getBoundingClientRect();
+     const a=pointer.x-r.left-r.width*.51,b=pointer.y-r.top-r.height*.40;
+     const d=Math.hypot(a,b,Math.max(70,r.width*1.5));
+     look.tx=a/d;look.ty=b/d;
+   }
  }
  function watch(){
    observer.disconnect();visible.clear();
    document.querySelectorAll('.companion-art').forEach(el=>{
-     drawCub(el,age,x,y,-1);observer.observe(el);
+     looks.set(el,{x:0,y:0,tx:0,ty:0});drawCub(el,age,0,0,-1);observer.observe(el);
    });
    schedule();
  }
@@ -533,16 +598,18 @@ resize();sync();loadPortrait();
    last=now;age+=dt;
    if(age>blink+.25)blink=age+3.1+Math.random()*3.4;
    const ease=1-Math.exp(-dt*10);
-   x+=(tx-x)*ease;y+=(ty-y)*ease;
-   for(const art of visible)drawCub(art,age,x,y,age-blink);
+   for(const art of visible){
+     const look=looks.get(art);
+     look.x+=(look.tx-look.x)*ease;look.y+=(look.ty-look.y)*ease;
+     drawCub(art,age,look.x,look.y,age-blink);
+   }
    frame=requestAnimationFrame(tick);
  }
  function schedule(){
    cancelAnimationFrame(frame);last=0;
    paused=motionButton?.dataset.paused==null?reduced.matches:motionButton.dataset.paused==='true';
    if(paused){
-     x=y=tx=ty=0;
-     for(const art of visible)drawCub(art,age,0,0,-1);
+     for(const art of visible){Object.assign(looks.get(art),{x:0,y:0,tx:0,ty:0});drawCub(art,age,0,0,-1)}
    }else if(!document.hidden&&visible.size){
      point();frame=requestAnimationFrame(tick);
    }
