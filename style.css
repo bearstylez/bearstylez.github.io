@@ -1,6 +1,11 @@
+@font-face { font-family:Inter; font-weight:400; font-display:swap; src:url(inter-400.woff2) format("woff2") }
+@font-face { font-family:Inter; font-weight:600 700; font-display:swap; src:url(inter-600.woff2) format("woff2") }
+/* Arial, sized to Inter's widths and line box, so nothing moves when Inter arrives. */
+@font-face { font-family:"Inter fallback"; font-weight:400; src:local("Arial"); size-adjust:106.7%; ascent-override:90.8%; descent-override:22.6%; line-gap-override:0% }
+@font-face { font-family:"Inter fallback"; font-weight:600 700; src:local("Arial Bold"),local("Arial-BoldMT"); size-adjust:101.2%; ascent-override:95.7%; descent-override:23.9%; line-gap-override:0% }
 * { box-sizing:border-box }
 :root { color-scheme:light; --ink:#101d2c; --edge:clamp(24px,4.35vw,94px); --mint:#2aceab }
-body { margin:0; color:var(--ink); background:#f4f6fa; font-family:Inter,"Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased }
+body { margin:0; color:var(--ink); background:#f4f6fa; font-family:Inter,"Inter fallback","Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased }
 header,nav,a,button { display:flex; align-items:center }
 header { justify-content:flex-end }
 header { position:absolute; z-index:4; inset:0 0 auto; padding:clamp(24px,2.4vw,48px) var(--edge) }
@@ -17,21 +22,34 @@ a:hover svg { transform:translate(2px,-2px) }
 .hello svg { width:18px }
 .stage { --reveal-scale:1; position:relative; isolation:isolate; overflow:hidden; height:clamp(580px,min(81svh,64vw),1140px); background:#c5d0df }
 .stage canvas,.poster { position:absolute; inset:0; width:100%; height:100% }
-.poster { background:linear-gradient(#c6d3e2 35%,#9995c5,#121a34) }
-.poster .bear { position:absolute; width:min(112vw,88vh); left:50%; top:13%; transform:translateX(-50%) }
+/* While the portrait loads, the poster shows a tiny, misty copy of the scene. */
+.poster { container-type:size; background:#9fdcee var(--sky) 0/100% 100% }
+/* Same placement as layoutBox in glow.js, so the live scene lands exactly on top. */
+.poster .bear,.poster .mist { --side:min(109cqh,117cqw); position:absolute; width:var(--side); left:50%; top:clamp(12.5cqh,99cqh - var(--side)*.847,19.8cqh); transform:translateX(-50%) }
+.poster .mist { filter:blur(calc(var(--side)*.012)) }
+.poster .bear { opacity:0 }
 .poster .scenery {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
 .poster .ridge {position:absolute;filter:blur(clamp(1.6px,.32vw,8px));inset:17% 0 auto;width:100%;height:clamp(32%,40vw,88%);mask-image:linear-gradient(transparent,#000 17%,#000 55%,transparent 100%)}
 .stage.tracking .poster .scenery {opacity:.31}
-.poster:after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 18% 72%,#fc9864cb,transparent 37%),radial-gradient(ellipse at 79% 76%,#346aec8e,transparent 32%),linear-gradient(transparent 62%,#091229aa); transition:opacity .6s }
+/* The same sky again as mist, over everything but the face. */
+.poster:after { --face:radial-gradient(ellipse 46% 78% at 62% 26%,transparent 42%,#000d 100%); content:""; position:absolute; inset:0; background:var(--sky) 0/100% 100%; mask-image:var(--face) }
 .poster span {position:absolute;inset:0;opacity:0;transition:opacity .4s;mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),black 28%,transparent 100%)}
 .poster span svg {position:absolute;left:50%;bottom:calc(4.9% - var(--logo-width,92.4vw)*.05736);transform:translateX(-50%);width:var(--logo-width,92.4%);overflow:visible}
 .poster text {font:bold 432px Arial,sans-serif;letter-spacing:-.088em}
 .poster text+text {font:italic 440px Georgia,"Times New Roman",serif;letter-spacing:-.078em;filter:drop-shadow(4px 0 14px white) drop-shadow(28px 2px 48px #ffffffcc)}
 .stage.tracking .poster span {opacity:1}
-.stage.tracking .poster:after {mask-image:radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),transparent 28%,black 100%)}
-.stage:not(.shown) { animation:wait-for-scene 4s step-end }
-@keyframes wait-for-scene { from {opacity:0} to {opacity:1} }
-.stage:not(.ready) canvas,.stage.ready .poster,.stage:not(.use-backup) .backup,.stage.use-backup .bear:not(.backup) { display:none }
+.stage.tracking .poster:after {mask-image:var(--face),radial-gradient(ellipse calc(17.6% * var(--reveal-scale)) calc(21.1% * var(--reveal-scale)) at var(--mx,-50%) var(--my,-50%),transparent 28%,black 100%); mask-composite:intersect}
+/* If glow.js never runs, the sharp portrait comes in on its own. */
+.stage:not(.scripted) .bear { animation:late-portrait .6s 4s forwards }
+@keyframes late-portrait { to {opacity:1} }
+.stage.fallback .bear { opacity:1 }
+.stage:not(.ready) canvas,.stage.fallback .mist { display:none }
+.stage.ready .poster { visibility:hidden }
+@media(prefers-reduced-motion:no-preference){
+  .stage.ready canvas { animation:emerge .9s ease-out }
+  .stage.ready .poster { transition:visibility 0s .9s }
+}
+@keyframes emerge { from {opacity:0} }
 #motion {background:none;border:0;padding:0;min-height:44px;letter-spacing:inherit;white-space:nowrap}
 #motion:hover {text-decoration:underline;text-underline-offset:.25em}
 .intro { display:grid; grid-template-columns: 1fr 1fr; gap:5%; align-items:start; padding:clamp(46px,5.25vw,100px) var(--edge) clamp(38px,4.7vw,98px) }
@@ -40,13 +58,10 @@ h1 svg {display:block;width:100%;height:auto}
 .bio { max-width:32em; font-size:clamp(17px,1.32vw,26px); letter-spacing:-.026em; line-height:1.52; color:#43516a; text-wrap:pretty }
 p { margin:0 }
 p+p { margin-top:1.05em }
-.bio p+p, .home { text-wrap:balance }
+.bio p+p, .line { text-wrap:balance }
 .phrase { white-space:nowrap }
-.home { display:block }
+.line { display:block }
 .lead { display:block; margin-bottom:.22em; font-size:1.48em; line-height:1.22; letter-spacing:-.049em; color:var(--ink); font-weight:700; text-wrap:balance }
-.invite { width:fit-content; margin-top:.98em; min-height:44px; font-size:.94em; color:var(--ink); gap:.68em }
-.invite svg { width:.86em }
-.invite:hover { color:#4359bf }
 footer { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:16px; margin:0 var(--edge); padding:25px 0 36px; border-top:1px solid #172e421c; color:#516370; font-size:13px; letter-spacing:-.018em }
 footer #motion {justify-self:end}
 .project {color:var(--ink);font-size:14px;gap:7px;justify-self:center}
@@ -62,7 +77,6 @@ footer #motion {justify-self:end}
   a {font-size:14px}
   .stage {--reveal-scale:1.12;height:clamp(490px,72svh,760px)}
   .poster .ridge {top:10.6%}
-  .poster .bear {width:114vw;top:20%}
   .intro {display:block;padding:36px 6vw}
   h1 {width:min(78vw,450px);margin-bottom:32px}
   .bio {font-size:clamp(16px,3vw,19px)}

@@ -1,5 +1,6 @@
 (()=>{
 const stage=document.querySelector('.stage'),canvas=stage.querySelector('canvas'),img=stage.querySelector('.bear'),ridge=stage.querySelector('.ridge');
+stage.classList.add('scripted');
 const pause=document.querySelector('#motion'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 
 function renderer(){
@@ -162,7 +163,7 @@ vec3 northernSky(vec3 sky, vec2 p) {
      vec2 terrain=vec2(p.x,(p.y-horizon)/height);
      float veil=smoothstep(.04,.18,terrain.y)*(1.-smoothstep(.59,.99,terrain.y));
      // Keep the landscape softly out of focus even at the centre of the reveal.
-     vec4 hills=textureLod(landscape,terrain,3.55);
+     vec4 hills=textureLod(landscape,terrain,log2(float(textureSize(landscape,0).x)/169.));
      // Sunset reflected in the pine layers, fading into the mountain mist.
      float pineShade=1.-smoothstep(.42,.77,hills.g);
      float forest=smoothstep(.22,.58,terrain.y)*(.50+.50*pineShade);
@@ -352,16 +353,33 @@ vec3 northernSky(vec3 sky, vec2 p) {
 let draw,w,h,revealScale=1,paused=motion.matches,visible=true,frame,last=0,age=0;
 let x=.5,y=.45,rx=0,ry=0,gaze=0,inside=false,timer;
 const trail=new Float32Array(18);
+// As the page opens, the fog parts along the whole line, then closes or gathers at the pointer.
+const parts=.7,closes=4.1,done=6.2;
+let opening=0,lined=true,busy=0;
 function paint(dt){
  const ease=k=>paused?1:1-Math.exp(-dt*k);
+ if(lined && draw && !paused){
+   opening+=dt;
+   if(opening>done || (inside && opening>closes))lined=false;
+ }
  if(!paused){
    // The eyes lead the head and ease back to neutral on leave.
-   const look=inside?Math.tanh((x-.5)*3.25):0;
+   // Until there is a pointer to follow, the bear reads along with the opening line.
+   const read=lined?Math.min(1,Math.max(0,(opening-parts)/(closes-parts))):0;
+   const glance=-.8*Math.sin(read*2*Math.PI);
+   const look=inside?Math.tanh((x-.5)*3.25):glance;
    gaze+=(look-gaze)*ease(inside?9:5);
-   age+=dt;rx+=((inside?x*2-1:0)-rx)*ease(3);ry+=((inside?y*2-1:0)-ry)*ease(3);
+   age+=dt;rx+=((inside?x*2-1:glance*.6)-rx)*ease(3);ry+=((inside?y*2-1:.5*Math.sin(read*Math.PI))-ry)*ease(3);
  }
  for(let i=0;i<6;i++){
    const k=i*3;
+   if(lined){
+     const at=opening-i*.14,open=paused || (at>parts && at<closes);
+     // Follow the lettering, which sits lower on narrow screens (see wordRatio).
+     trail[k]=.07+.174*i;trail[k+1]=.951-.27*Math.min(w/h*.25,.45);
+     trail[k+2]+=((open?.6:0)-trail[k+2])*ease(open?2.6:2.2);
+     continue;
+   }
    trail[k]+=((i?trail[k-3]:x)-trail[k])*ease(i?11:35);
    trail[k+1]+=((i?trail[k-2]:y)-trail[k+1])*ease(i?11:35);
    trail[k+2]+=((inside?.72/(1+i):0)-trail[k+2])*ease(inside?9:4);
@@ -369,7 +387,8 @@ function paint(dt){
  if(draw)draw(w,h,age,rx,ry,trail,gaze);
 }
 function tick(now){
- if(last && now-last<1000/46){frame=requestAnimationFrame(tick);return}
+ // Every frame up to 90 Hz while something is responding, about 30 a second while it only drifts.
+ if(last && now-last<(inside||lined||now<busy?10:28)){frame=requestAnimationFrame(tick);return}
  paint(last?Math.min(.1,(now-last)/1000):.025);
  last=now;frame=requestAnimationFrame(tick);
 }
@@ -388,7 +407,10 @@ function resize(){
  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);paint(0);
 }
 function leave(){
+ if(inside)busy=performance.now()+1500;
  inside=false;stage.classList.remove('tracking');
+ // With reduced motion the line simply stays open whenever the pointer is elsewhere.
+ if(paused)lined=motion.matches;
  if(paused)paint(0);
 }
 function point(e){
@@ -397,7 +419,8 @@ function point(e){
  const r=stage.getBoundingClientRect();
  x=(e.clientX-r.left)/w;y=(e.clientY-r.top)/h;
  if(x<0||x>1||y<0||y>1)return leave();
- if(!inside)for(let k=0;k<18;k+=3){trail[k]=x;trail[k+1]=y}
+ if(paused)lined=false;
+ if(!inside && !lined)for(let k=0;k<18;k+=3){trail[k]=x;trail[k+1]=y}
  inside=true;
  if(!draw){
    stage.classList.add('tracking');
@@ -405,12 +428,6 @@ function point(e){
    stage.style.setProperty('--my',y*100+'%');
  }
  if(paused)paint(0);
-}
-function reveal(){
- if(!stage.classList.contains('shown')){
-   if(!paused && stage.animate)stage.animate([{opacity:0},{opacity:1}],{duration:850,easing:'ease-out'});
-   stage.classList.add('shown');
- }
 }
 let portraitReady=false;
 function start(){
@@ -423,40 +440,31 @@ function start(){
    console.warn('Using static Bearstyle portrait',error);
  }
  stage.classList.toggle('ready',!!draw);
- reveal();
+ stage.classList.toggle('fallback',!draw);
  sync();
 }
 async function loadPortrait(){
- const backup=stage.querySelector('.backup');
- const showBackup=()=>{
-   if(!portraitReady && backup.naturalWidth){
-     stage.classList.add('use-backup');
-     reveal();
-   }
- };
- const timeout=setTimeout(showBackup,2500);
- try{
-   for(let attempt=0;attempt<2;attempt++){
-     try{
-       if(img.decode)await img.decode();
-       else if(!img.complete)await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail});
-       if(!img.naturalWidth || !img.naturalHeight)throw Error('Missing portrait');
-       portraitReady=true;
-       stage.classList.remove('use-backup');
-       start();
-       return;
-     }catch(error){
-       if(attempt || img.src.startsWith('data:'))break;
-       const retry=new URL(img.src);
-       retry.searchParams.set('retry','1');
-       img.src=retry.href;
+ for(const retry of [false,true]){
+   if(retry){
+     // The second attempt skips AVIF and asks for a fresh copy of the WebP.
+     img.parentNode.querySelector('source')?.remove();
+     if(!img.src.startsWith('data:')){
+       const url=new URL(img.src);
+       url.searchParams.set('retry','1');
+       img.src=url.href;
      }
    }
-   if(!backup.complete)backup.onload=showBackup;
-   showBackup();
- }finally{clearTimeout(timeout)}
+   try{
+     if(img.decode)await img.decode();
+     else if(!img.complete)await new Promise((ok,fail)=>{img.onload=ok;img.onerror=fail});
+     if(!img.naturalWidth || !img.naturalHeight)throw Error('Missing portrait');
+     portraitReady=true;
+     start();
+     return;
+   }catch(error){console.warn('Portrait did not load',error)}
+ }
 }
-pause.onclick=()=>{paused=!paused;leave();sync()};
+pause.onclick=()=>{paused=!paused;lined=false;leave();sync()};
 motion.onchange=()=>{paused=motion.matches;leave();sync()};
 window.addEventListener('pointermove',point);window.addEventListener('pointerdown',point);
 window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')timer=setTimeout(leave,1200)});
@@ -464,7 +472,7 @@ window.addEventListener('scroll',leave,{passive:true});
 window.addEventListener('pointercancel',leave);window.addEventListener('blur',leave);
 document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leave()});
 document.addEventListener('visibilitychange',sync);window.addEventListener('resize',resize);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;stage.classList.remove('ready');sync()});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();draw=null;stage.classList.remove('ready');stage.classList.add('fallback');sync()});
 canvas.addEventListener('webglcontextrestored',start);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
 resize();sync();loadPortrait();
@@ -520,7 +528,7 @@ resize();sync();loadPortrait();
    schedule();
  }
  function tick(now){
-   if(last&&now-last<1000/45){frame=requestAnimationFrame(tick);return}
+   if(last&&now-last<10){frame=requestAnimationFrame(tick);return}
    const dt=last?Math.min(.08,(now-last)/1000):0;
    last=now;age+=dt;
    if(age>blink+.25)blink=age+3.1+Math.random()*3.4;
